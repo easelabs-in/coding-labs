@@ -1,3 +1,14 @@
+import {
+  Send,
+  RotateCcw,
+  Megaphone,
+  Save,
+  CircleCheck,
+  CirclePause,
+  FileCheck,
+  Lock,
+  Pencil,
+} from "lucide-react";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
@@ -95,6 +106,7 @@ function Editor({
             send({ action: "submit", source });
         }}
       >
+        <Send aria-hidden="true" />
         Submit final answer
       </Button>
     </>
@@ -160,17 +172,7 @@ function Assignment({
               onClick={() => select(item.id)}
             >
               <span>{item.title}</span>
-              <small>
-                {item.state === "released"
-                  ? "Result released"
-                  : item.state === "paused"
-                    ? "Grading paused"
-                    : item.state
-                      ? "Submitted"
-                      : item.deadline <= Date.now()
-                        ? "Closed"
-                        : "Open"}
-              </small>
+              <AssignmentStatus state={item.state} deadline={item.deadline} />
             </Button>
           ))}
         </nav>
@@ -213,6 +215,7 @@ function Assignment({
                 <Input type="datetime-local" name="deadline" required />
               </label>
               <Button type="submit" disabled={busy}>
+                <Send aria-hidden="true" />
                 Publish to {batch}
               </Button>
             </form>
@@ -242,6 +245,7 @@ function Assignment({
                           disabled={busy}
                           onClick={() => send({ action: "retry" })}
                         >
+                          <RotateCcw aria-hidden="true" />
                           Retry grading
                         </Button>
                       )}
@@ -300,6 +304,7 @@ function Assignment({
                                 />
                               </label>
                               <Button type="submit" disabled={busy}>
+                                <Save aria-hidden="true" />
                                 Save override
                               </Button>
                             </form>
@@ -307,6 +312,7 @@ function Assignment({
                               disabled={busy}
                               onClick={() => send({ action: "release" })}
                             >
+                              <Megaphone aria-hidden="true" />
                               Release result
                             </Button>
                           </>
@@ -321,5 +327,30 @@ function Assignment({
       )}
       {mutation.error && <p role="alert">{mutation.error.message}</p>}
     </article>
+  );
+}
+
+function AssignmentStatus({
+  state,
+  deadline,
+}: {
+  state: string | null;
+  deadline: number;
+}) {
+  const [Icon, label] =
+    state === "released"
+      ? ([CircleCheck, "Result released"] as const)
+      : state === "paused"
+        ? ([CirclePause, "Grading paused"] as const)
+        : state
+          ? ([FileCheck, "Submitted"] as const)
+          : deadline <= Date.now()
+            ? ([Lock, "Closed"] as const)
+            : ([Pencil, "Open"] as const);
+  return (
+    <small>
+      <Icon aria-hidden="true" />
+      {label}
+    </small>
   );
 }

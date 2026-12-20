@@ -18,6 +18,7 @@
     "better-auth": "^1.7.31",
     "effect": "^3.22.6",
     "hono": "^5.0.3",
+    "lucide-react": "^1.94.0",
     "pyodide": "^314.0.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -1,3 +1,4 @@
+import { LogIn, LogOut, Sun, Moon } from "lucide-react";
 import * as React from "react";
 import { Workspace } from "./lab";
 import { createRoot } from "react-dom/client";
@@ -98,6 +99,11 @@ function College() {
           aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
           onClick={() => setTheme(theme === "light" ? "dark" : "light")}
         >
+          {theme === "light" ? (
+            <Moon aria-hidden="true" />
+          ) : (
+            <Sun aria-hidden="true" />
+          )}
           {theme === "light" ? "Dark theme" : "Light theme"}
         </Button>
       </div>
@@ -127,6 +133,7 @@ function College() {
                     disabled={action.isPending}
                     onClick={() => action.mutate(null)}
                   >
+                    <LogOut aria-hidden="true" />
                     Sign out
                   </Button>
                 </div>
@@ -158,6 +165,7 @@ function College() {
                   />
                 </label>
                 <Button type="submit" disabled={action.isPending}>
+                  <LogIn aria-hidden="true" />
                   Sign in
                 </Button>
               </form>

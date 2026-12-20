@@ -1,3 +1,4 @@
+import { Play, Terminal, Square, CornerDownLeft } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
@@ -36,11 +37,20 @@ export function Practice({ code, sample }: { code: string; sample: string }) {
       <div className="actions">
         {status === "idle" ? (
           <>
-            <Button onClick={() => run(sample)}>Run sample</Button>
-            <Button onClick={() => run(null)}>Run with input</Button>
+            <Button onClick={() => run(sample)}>
+              <Play aria-hidden="true" />
+              Run sample
+            </Button>
+            <Button onClick={() => run(null)}>
+              <Terminal aria-hidden="true" />
+              Run with input
+            </Button>
           </>
         ) : (
-          <Button onClick={() => stop("Stopped.")}>Stop</Button>
+          <Button onClick={() => stop("Stopped.")}>
+            <Square aria-hidden="true" />
+            Stop
+          </Button>
         )}
       </div>
       <pre aria-label="Output" aria-live="polite">
@@ -64,7 +74,10 @@ export function Practice({ code, sample }: { code: string; sample: string }) {
             Program input
             <Input autoFocus name="line" maxLength={1000} />
           </label>
-          <Button type="submit">Send input</Button>
+          <Button type="submit">
+            <CornerDownLeft aria-hidden="true" />
+            Send input
+          </Button>
         </form>
       )}
     </>
