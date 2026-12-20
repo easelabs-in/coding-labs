@@ -2,7 +2,7 @@
 
 Coding Labs is a browser-based workspace for teaching Python in college labs. Each college has its own web address, accounts and private academic records.
 
-## How a lab works
+## How a lab works with this tool
 
 1. Faculty publish a Python assignment with test cases and set a deadline for each batch.
 2. Students write and run code in the browser, try their own inputs and submit their solutions.
