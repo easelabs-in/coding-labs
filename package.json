@@ -1,0 +1,33 @@
+{
+  "name": "coding-labs",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "pnpm run setup && pnpm build && wrangler dev --local",
+    "test": "pnpm run setup && pnpm build && playwright test",
+    "setup": "node scripts/setup.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-router": "^1.171.0",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "better-auth": "^1.7.31",
+    "effect": "^3.22.6",
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@playwright/test": "^1.66.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "wrangler": "^4.176.0"
+  }
+}

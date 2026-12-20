@@ -1,0 +1,128 @@
+import { createRoot } from "react-dom/client";
+import {
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
+import { Button } from "@ui-sdk/react/button";
+import { Input } from "@ui-sdk/react/input";
+import banner from "../assets/coding-labs.png";
+import "./style.css";
+
+const client = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
+
+async function read(path: string) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error("Could not load college");
+  return response.json() as Promise<{ name: string }>;
+}
+
+function College() {
+  const college = useQuery({
+    queryKey: ["college"],
+    queryFn: () => read("/api/college"),
+  });
+  const session = useQuery({
+    queryKey: ["session"],
+    queryFn: async () => {
+      const response = await fetch("/api/me");
+      if (response.status === 401) return null;
+      if (!response.ok) throw new Error("Could not load session");
+      return response.json() as Promise<{ name: string }>;
+    },
+  });
+  const action = useMutation({
+    mutationFn: async (credentials: FormData | null) => {
+      const response = await fetch(
+        "/api/auth/" + (credentials ? "sign-in/email" : "sign-out"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            credentials ? Object.fromEntries(credentials) : {},
+          ),
+        },
+      );
+      if (!response.ok)
+        throw new Error(
+          response.status === 401
+            ? "Check your email and password."
+            : "Please try again.",
+        );
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["session"] }),
+  });
+  return (
+    <main>
+      <img src={banner} alt="Coding Labs by EaseLabs" />
+      <section>
+        {college.isError || session.isError ? (
+          <p role="alert">Could not load your college. Reload to try again.</p>
+        ) : college.isPending || session.isPending ? (
+          <p>Loading…</p>
+        ) : (
+          <>
+            <h1>{college.data.name}</h1>
+            {session.data ? (
+              <>
+                <p>Signed in as {session.data.name}</p>
+                <Button
+                  disabled={action.isPending}
+                  onClick={() => action.mutate(null)}
+                >
+                  Sign out
+                </Button>
+              </>
+            ) : (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  action.mutate(new FormData(event.currentTarget));
+                }}
+              >
+                <label>
+                  Email
+                  <Input
+                    name="email"
+                    type="email"
+                    autoComplete="username"
+                    required
+                  />
+                </label>
+                <label>
+                  Password
+                  <Input
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
+                <Button type="submit" disabled={action.isPending}>
+                  Sign in
+                </Button>
+              </form>
+            )}
+            {action.error && <p role="alert">{action.error.message}</p>}
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
+const router = createRouter({
+  routeTree: createRootRoute({ component: College }),
+});
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={client}>
+    <RouterProvider router={router} />
+  </QueryClientProvider>,
+);

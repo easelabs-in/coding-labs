@@ -1,0 +1,28 @@
+{
+  "name": "coding-labs-local",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+  },
+  "d1_databases": [
+    {
+      "binding": "REGISTRY",
+      "database_name": "registry",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+    },
+    {
+      "binding": "NORTH",
+      "database_name": "north",
+      "database_id": "00000000-0000-4000-8000-000000000002",
+    },
+    {
+      "binding": "SOUTH",
+      "database_name": "south",
+      "database_id": "00000000-0000-4000-8000-000000000003",
+    },
+  ],
+}
