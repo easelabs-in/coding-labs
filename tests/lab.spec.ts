@@ -7,7 +7,7 @@ async function login(page: Page, role: string, site = north) {
     .getByLabel("Password")
     .fill(site === north ? "north-demo-2026" : "south-demo-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Signed in as", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 async function post(page: Page, body: Record<string, unknown>) {
   return page.evaluate(

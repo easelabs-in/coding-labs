@@ -264,3 +264,22 @@ nav button small {
 .board-column button {
   text-align: left;
 }
+.topbar {
+  flex-wrap: wrap;
+}
+.topbar h1 {
+  margin: 0;
+}
+.topbar .actions {
+  margin-left: auto;
+  flex-wrap: nowrap;
+}
+.topbar .theme-toggle .lucide {
+  margin-right: 0;
+}
+.app-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #8886;
+  font-size: 14px;
+}

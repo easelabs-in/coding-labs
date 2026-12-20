@@ -77,36 +77,37 @@ function College() {
   const isAcme = college.data?.name === "ACME";
   return (
     <main className={session.data ? "signed" : ""}>
-      <div className="topbar">
-        {(session.data || isAcme) && (
-          <span className="brand">
-            Coding Labs{" "}
-            <small>
-              by{" "}
-              <a
-                href="https://easelabs.in/?utm_source=coding-labs&utm_medium=referral"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                EaseLabs
-              </a>
-            </small>
-          </span>
+      <header className="topbar">
+        {college.data && (
+          <h1 className={isAcme ? "acme" : undefined}>
+            {isAcme && <img src={acmeMark} alt="" width="48" height="48" />}
+            {college.data.name}
+          </h1>
         )}
-        <Button
-          className="theme-toggle"
-          type="button"
-          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-        >
-          {theme === "light" ? (
-            <Moon aria-hidden="true" />
-          ) : (
-            <Sun aria-hidden="true" />
+        <div className="actions">
+          <Button
+            className="theme-toggle"
+            type="button"
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          >
+            {theme === "light" ? (
+              <Moon aria-hidden="true" />
+            ) : (
+              <Sun aria-hidden="true" />
+            )}
+          </Button>
+          {session.data && (
+            <Button
+              disabled={action.isPending}
+              onClick={() => action.mutate(null)}
+            >
+              <LogOut aria-hidden="true" />
+              Sign out
+            </Button>
           )}
-          {theme === "light" ? "Dark theme" : "Light theme"}
-        </Button>
-      </div>
+        </div>
+      </header>
       {session.data === null && college.data && !isAcme && (
         <img
           className="login-banner"
@@ -121,24 +122,8 @@ function College() {
           <p>Loading…</p>
         ) : (
           <>
-            <h1 className={isAcme ? "acme" : undefined}>
-              {isAcme && <img src={acmeMark} alt="" width="48" height="48" />}
-              {college.data.name}
-            </h1>
             {session.data ? (
-              <>
-                <div className="actions">
-                  <p>Signed in as {session.data.name}</p>
-                  <Button
-                    disabled={action.isPending}
-                    onClick={() => action.mutate(null)}
-                  >
-                    <LogOut aria-hidden="true" />
-                    Sign out
-                  </Button>
-                </div>
-                <Workspace />
-              </>
+              <Workspace />
             ) : (
               <form
                 onSubmit={(event) => {
@@ -174,6 +159,21 @@ function College() {
           </>
         )}
       </section>
+      <footer className="app-footer">
+        <span className="brand">
+          Coding Labs{" "}
+          <small>
+            by{" "}
+            <a
+              href="https://easelabs.in/?utm_source=coding-labs&utm_medium=referral"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              EaseLabs
+            </a>
+          </small>
+        </span>
+      </footer>
     </main>
   );
 }

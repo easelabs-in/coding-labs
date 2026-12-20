@@ -13,9 +13,9 @@ test("only the selected college can authenticate its student", async ({
     await page.getByRole("button", { name: "Sign in" }).click();
   }
   await login("north-demo-2026");
-  await expect(page.getByText("Signed in as North Student")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Signed in as North Student")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   const cookies = await context.cookies(north);
   expect(cookies.length).toBeGreaterThan(0);
   await context.addCookies(
@@ -29,11 +29,11 @@ test("only the selected college can authenticate its student", async ({
   await login("north-demo-2026");
   await expect(page.getByRole("alert")).toBeVisible();
   await login("south-demo-2026");
-  await expect(page.getByText("Signed in as South Student")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByLabel("Email")).toBeVisible();
   await page.goto(north);
-  await expect(page.getByText("Signed in as North Student")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
 test("unknown colleges are rejected", async ({ page }) => {
   expect(
