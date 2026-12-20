@@ -1,12 +1,14 @@
 ![Coding Labs by EaseLabs](assets/coding-labs.png)
 
+Coding Labs is for university departments that run Python labs across multiple student batches. It brings course administrators, faculty and students into one workspace.
+
 ## Problem
 
-Manually testing each student’s Python code takes time and delays feedback.
+When instructors test submissions by hand, universities struggle to grade the same assignment consistently across batches and return feedback on time.
 
 ## Solution
 
-Coding Labs lets students submit code in the browser and automatically runs faculty-written tests for grading.
+Coding Labs runs the same faculty-written tests on every submission and lets instructors review scores before sharing feedback.
 
 Each college has its own web address, accounts and private academic records.
 
