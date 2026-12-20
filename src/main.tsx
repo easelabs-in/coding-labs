@@ -1,3 +1,4 @@
+import { Workspace } from "./lab";
 import { createRoot } from "react-dom/client";
 import {
   createRootRoute,
@@ -58,10 +59,13 @@ function College() {
             : "Please try again.",
         );
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ["session"] }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ["lab"] });
+      return client.invalidateQueries({ queryKey: ["session"] });
+    },
   });
   return (
-    <main>
+    <main className={session.data ? "signed" : ""}>
       <img src={banner} alt="Coding Labs by EaseLabs" />
       <section>
         {college.isError || session.isError ? (
@@ -73,13 +77,16 @@ function College() {
             <h1>{college.data.name}</h1>
             {session.data ? (
               <>
-                <p>Signed in as {session.data.name}</p>
-                <Button
-                  disabled={action.isPending}
-                  onClick={() => action.mutate(null)}
-                >
-                  Sign out
-                </Button>
+                <div className="actions">
+                  <p>Signed in as {session.data.name}</p>
+                  <Button
+                    disabled={action.isPending}
+                    onClick={() => action.mutate(null)}
+                  >
+                    Sign out
+                  </Button>
+                </div>
+                <Workspace />
               </>
             ) : (
               <form

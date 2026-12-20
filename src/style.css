@@ -60,3 +60,73 @@ button:disabled {
 [role="alert"] {
   font-weight: 600;
 }
+.signed {
+  margin: 24px auto;
+}
+.signed img {
+  width: min(100%, 310px);
+}
+.signed section {
+  width: 100%;
+  margin-top: 12px;
+}
+.signed h1 {
+  margin: 0;
+  font-size: 19px;
+}
+.actions,
+.test {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.actions button {
+  width: auto;
+  padding: 9px 16px;
+  background: white;
+  color: #111;
+  font-size: 14px;
+}
+article {
+  border-top: 1px solid;
+  margin-top: 12px;
+  padding: 24px 0;
+}
+h2 {
+  font:
+    500 36px Georgia,
+    serif;
+  margin: 12px 0;
+}
+small {
+  color: #555;
+}
+.test {
+  padding: 12px 0;
+  border-top: 1px solid #ddd;
+  font-size: 14px;
+}
+article form {
+  margin: 20px 0;
+}
+textarea,
+pre {
+  width: 100%;
+  padding: 16px;
+  font: 15px/1.6 monospace;
+  background: #f6f6f6;
+  border: 1px solid #ddd;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea {
+  display: block;
+  min-height: 180px;
+  resize: vertical;
+  margin-top: 8px;
+}
+pre:empty {
+  display: none;
+}
