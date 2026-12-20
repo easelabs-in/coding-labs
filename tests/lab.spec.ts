@@ -52,7 +52,7 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   await expect(output).toContainText("Name?", { timeout: 15000 });
   await page.getByLabel("Program input").fill("Lin");
   await page.getByText("Send input").click();
-  await expect(output).toContainText("Lin");
+  await expect(output).toContainText("Name? Lin\nLin");
   await editor.fill(starter);
   await page.getByText("Run sample").click();
   await expect(output).toHaveText("cba", { timeout: 15000 });
