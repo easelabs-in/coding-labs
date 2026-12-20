@@ -116,27 +116,14 @@ function Editor({
 
 export function Workspace() {
   const [id, select] = useState("reverse");
-  const [board, showBoard] = useState(true);
-  return (
-    <Assignment
-      key={id}
-      id={id}
-      select={select}
-      board={board}
-      showBoard={showBoard}
-    />
-  );
+  return <Assignment key={id} id={id} select={select} />;
 }
 function Assignment({
   id,
   select,
-  board,
-  showBoard,
 }: {
   id: string;
   select: (id: string) => void;
-  board: boolean;
-  showBoard: (open: boolean) => void;
 }) {
   const endpoint = "/api/lab?id=" + encodeURIComponent(id);
   const query = useQuery<Lab>({
@@ -188,11 +175,8 @@ function Assignment({
             <Button
               key={item.id}
               disabled={busy}
-              aria-current={!board && item.id === id ? "true" : undefined}
-              onClick={() => {
-                select(item.id);
-                showBoard(false);
-              }}
+              aria-current={item.id === id ? "true" : undefined}
+              onClick={() => select(item.id)}
             >
               <span>{item.title}</span>
               <AssignmentStatus state={item.state} deadline={item.deadline} />
@@ -202,78 +186,10 @@ function Assignment({
       )}
     </aside>
   );
-  const viewSwitch = faculty && (
-    <div className="view-toolbar">
-      <div className="segmented" role="group" aria-label="Assignment view">
-        <Button
-          aria-pressed={board}
-          disabled={busy}
-          onClick={() => showBoard(true)}
-        >
-          Board view
-        </Button>
-        <Button
-          aria-pressed={!board}
-          disabled={busy}
-          onClick={() => showBoard(false)}
-        >
-          List view
-        </Button>
-      </div>
-    </div>
-  );
-  if (faculty && board) {
-    return (
-      <article className="workspace faculty-workspace">
-        {navigation}
-        <div className="workspace-main">
-          {viewSwitch}
-          <h2>Assignment board</h2>
-          {lab.assignments.length === 0 && (
-            <p>
-              No published assignments. Switch to List view to publish the first
-              lab.
-            </p>
-          )}
-          <div className="assignment-board">
-            {boardGroups.map(([label, matches]) => {
-              const items = lab.assignments.filter(matches);
-              return (
-                <div className="board-column" key={label}>
-                  <h3>
-                    {label} <small>{items.length}</small>
-                  </h3>
-                  <ul>
-                    {items.map((item) => (
-                      <li key={item.id}>
-                        <Button
-                          onClick={() => {
-                            select(item.id);
-                            showBoard(false);
-                          }}
-                        >
-                          <span>{item.title}</span>
-                          <AssignmentStatus
-                            state={item.state}
-                            deadline={item.deadline}
-                          />
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </article>
-    );
-  }
   return (
     <article className={faculty ? "workspace faculty-workspace" : "workspace"}>
       {navigation}
       <div className="assignment-detail">
-        {viewSwitch}
         {!problem ? (
           <p>No assignment published yet.</p>
         ) : (
@@ -459,21 +375,3 @@ function AssignmentStatus({
     </small>
   );
 }
-
-type AssignmentEntry = Lab["assignments"][number];
-const boardGroups: [string, (item: AssignmentEntry) => boolean][] = [
-  ["Open", (item) => !item.state && item.deadline > Date.now()],
-  [
-    "Needs grading",
-    (item) =>
-      item.state === "queued" ||
-      item.state === "paused" ||
-      item.state === "unsupported",
-  ],
-  ["Ready to release", (item) => item.state === "graded"],
-  ["Released", (item) => item.state === "released"],
-  [
-    "Closed without submission",
-    (item) => !item.state && item.deadline <= Date.now(),
-  ],
-];
