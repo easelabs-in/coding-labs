@@ -62,6 +62,7 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   const submitted = page.getByLabel("Submitted code");
   await expect(submitted).toHaveValue(starter);
   await expect(submitted).not.toBeEditable();
+  await expect(page.getByText("Read-only.", { exact: false })).toBeVisible();
   await page.getByText("Run sample").click();
   await expect(page.locator("pre")).toContainText("cba", {
     timeout: 15000,

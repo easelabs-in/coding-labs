@@ -11,6 +11,9 @@
   --primary-text: #ffffff;
   --hover: #f0f0ee;
   --active-bg: #e9e9e6;
+  --warning-bg: #fff8db;
+  --warning-border: #b08a1e;
+  --warning-text: #4a3600;
   --focus: #141414;
   --radius-sm: 6px;
   --radius: 8px;
@@ -29,6 +32,9 @@
   --primary-text: #111111;
   --hover: #242424;
   --active-bg: #2a2a2a;
+  --warning-bg: #2b2408;
+  --warning-border: #9a7c24;
+  --warning-text: #f4e3a6;
   --focus: #ededed;
 }
 * {
@@ -382,9 +388,31 @@ pre:empty {
 .assignment-detail > * {
   max-width: 780px;
 }
+.readonly-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+}
+.readonly-warning .lucide {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+.readonly-warning strong {
+  font-weight: 650;
+}
 .assignment-detail textarea[readonly] {
   min-height: 0;
   resize: none;
+  border-color: var(--warning-border);
 }
 .assignment-detail p {
   margin: 0 0 14px;

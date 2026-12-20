@@ -249,6 +249,13 @@ function Assignment({
                     <small>
                       {new Date(submission.received).toLocaleString()}
                     </small>
+                    <p className="readonly-warning">
+                      <Lock aria-hidden="true" />
+                      <span>
+                        <strong>Read-only.</strong> Submitted code cannot be
+                        edited. You can still run it below.
+                      </span>
+                    </p>
                     <label>
                       Submitted code
                       <textarea
