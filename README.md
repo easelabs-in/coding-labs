@@ -1,12 +1,12 @@
 ![Coding Labs by EaseLabs](assets/coding-labs.png)
 
-Coding Labs is a planned open-source platform for colleges to teach Python, run practicals and grade assignments.
+Coding Labs is a workspace for college Python labs. Each college has its own web address, student accounts and database.
 
 [Product rules](PRODUCT.md) · [Implementation plan](IMPLEMENTATION.md)
 
 ## Run locally
 
-The first demo supports student sign-in and sign-out across two isolated colleges. Assignments and grading are still planned.
+The demo includes two colleges. Sign in with the same email at both and see how each keeps its accounts separate. The demo does not yet include assignments or grading.
 
 Use Node.js 24 and pnpm 12.29.0.
 
