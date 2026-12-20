@@ -97,6 +97,7 @@ button:disabled {
 }
 .actions button {
   width: auto;
+  margin: 0;
   padding: 9px 16px;
   background: white;
   color: #111;
