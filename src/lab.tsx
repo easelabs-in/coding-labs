@@ -5,6 +5,13 @@ import { Input } from "@ui-sdk/react/input";
 import { Practice } from "./practice";
 
 type Lab = {
+  id: string;
+  assignments: {
+    id: string;
+    title: string;
+    deadline: number;
+    state: string | null;
+  }[];
   role: "student" | "faculty";
   user: string;
   batch: string;
@@ -45,7 +52,13 @@ function Editor({
   busy: boolean;
 }) {
   const problem = lab.problem!;
-  const key = JSON.stringify(["draft", lab.user, lab.batch, lab.deadline]);
+  const key = JSON.stringify([
+    "draft",
+    lab.user,
+    lab.batch,
+    lab.id,
+    lab.deadline,
+  ]);
   const [source, setSource] = useState(
     () => localStorage.getItem(key) ?? problem.starter,
   );
@@ -89,10 +102,21 @@ function Editor({
 }
 
 export function Workspace() {
+  const [id, select] = useState("reverse");
+  return <Assignment key={id} id={id} select={select} />;
+}
+function Assignment({
+  id,
+  select,
+}: {
+  id: string;
+  select: (id: string) => void;
+}) {
+  const endpoint = "/api/lab?id=" + encodeURIComponent(id);
   const query = useQuery<Lab>({
-    queryKey: ["lab"],
+    queryKey: ["lab", id],
     queryFn: async () => {
-      const res = await fetch("/api/lab");
+      const res = await fetch(endpoint);
       if (!res.ok) throw Error("Reload to sign in again.");
       return res.json();
     },
@@ -101,7 +125,7 @@ export function Workspace() {
   });
   const mutation = useMutation({
     mutationFn: async (body: Command) => {
-      const res = await fetch("/api/lab", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -125,6 +149,32 @@ export function Workspace() {
       <small>
         Python / {batch} / {role}
       </small>
+      {lab.assignments.length > 1 && (
+        <nav aria-label="Assignments">
+          <h2>Assignments</h2>
+          {lab.assignments.map((item) => (
+            <Button
+              key={item.id}
+              disabled={busy}
+              aria-current={item.id === id ? "true" : undefined}
+              onClick={() => select(item.id)}
+            >
+              <span>{item.title}</span>
+              <small>
+                {item.state === "released"
+                  ? "Result released"
+                  : item.state === "paused"
+                    ? "Grading paused"
+                    : item.state
+                      ? "Submitted"
+                      : item.deadline <= Date.now()
+                        ? "Closed"
+                        : "Open"}
+              </small>
+            </Button>
+          ))}
+        </nav>
+      )}
       {!problem ? (
         <p>No assignment published yet.</p>
       ) : (

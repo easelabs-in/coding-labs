@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "dev": "pnpm run setup && pnpm build && wrangler dev --local",
+    "dev": "pnpm run setup && pnpm build && wrangler dev --local --persist-to .wrangler/demo",
     "reset": "node scripts/setup.mjs --reset",
     "test": "node scripts/setup.mjs --test && pnpm build && playwright test",
     "setup": "node scripts/setup.mjs"

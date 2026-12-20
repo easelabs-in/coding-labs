@@ -19,13 +19,16 @@ CREATE TABLE IF NOT EXISTS members (
 );
 
 CREATE TABLE IF NOT EXISTS labs (
-  batch TEXT PRIMARY KEY,
+  batch TEXT NOT NULL,
+  lab_id TEXT NOT NULL,
   deadline INTEGER NOT NULL,
-  snapshot TEXT NOT NULL
+  snapshot TEXT NOT NULL,
+  PRIMARY KEY (batch, lab_id)
 );
 
 CREATE TABLE IF NOT EXISTS submissions (
-  batch TEXT REFERENCES labs(batch),
+  batch TEXT NOT NULL,
+  lab_id TEXT NOT NULL,
   student TEXT REFERENCES user(id),
   source TEXT NOT NULL,
   received INTEGER NOT NULL,
@@ -34,6 +37,7 @@ CREATE TABLE IF NOT EXISTS submissions (
   verdicts TEXT,
   override INTEGER,
   reason TEXT,
-  PRIMARY KEY (batch,student),
+  PRIMARY KEY (batch,lab_id,student),
+  FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id),
   CHECK (override IS NULL OR length(trim(reason)) > 0)
 );

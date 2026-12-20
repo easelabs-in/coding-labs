@@ -5,6 +5,7 @@ import { Effect } from "effect";
 
 type Bindings = {
   REGISTRY: D1Database;
+  ACME: D1Database;
   NORTH: D1Database;
   SOUTH: D1Database;
   BETTER_AUTH_SECRET: string;
@@ -20,7 +21,12 @@ const resolveCollege = (env: Bindings, hostname: string) =>
         .bind(hostname)
         .first<{ name: string; binding: string }>(),
     );
-    if (!row || (row.binding !== "NORTH" && row.binding !== "SOUTH"))
+    if (
+      !row ||
+      (row.binding !== "ACME" &&
+        row.binding !== "NORTH" &&
+        row.binding !== "SOUTH")
+    )
       return null;
     return { name: row.name, database: env[row.binding] };
   });

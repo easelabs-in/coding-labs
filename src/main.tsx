@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Workspace } from "./lab";
 import { createRoot } from "react-dom/client";
 import {
@@ -27,6 +28,13 @@ async function read(path: string) {
 }
 
 function College() {
+  const [theme, setTheme] = React.useState<"light" | "dark">(() =>
+    localStorage.getItem("theme") === "dark" ? "dark" : "light",
+  );
+  React.useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("theme", theme);
+  }, [theme]);
   const college = useQuery({
     queryKey: ["college"],
     queryFn: () => read("/api/college"),
@@ -66,7 +74,28 @@ function College() {
   });
   return (
     <main className={session.data ? "signed" : ""}>
-      <img src={banner} alt="Coding Labs by EaseLabs" />
+      <div className="topbar">
+        {session.data && (
+          <span className="brand">
+            Coding Labs <small>by EaseLabs</small>
+          </span>
+        )}
+        <Button
+          className="theme-toggle"
+          type="button"
+          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+        >
+          {theme === "light" ? "Dark theme" : "Light theme"}
+        </Button>
+      </div>
+      {session.data === null && (
+        <img
+          className="login-banner"
+          src={banner}
+          alt="Coding Labs by EaseLabs"
+        />
+      )}
       <section>
         {college.isError || session.isError ? (
           <p role="alert">Could not load your college. Reload to try again.</p>

@@ -130,3 +130,58 @@ textarea {
 pre:empty {
   display: none;
 }
+.topbar,
+nav button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.theme-toggle {
+  width: auto;
+  margin: 0 0 0 auto;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.brand {
+  font-weight: 600;
+}
+.brand small {
+  font-weight: 400;
+}
+nav {
+  margin-bottom: 32px;
+}
+nav h2 {
+  font: 600 18px system-ui;
+}
+nav button {
+  background: transparent;
+  color: inherit;
+  border-color: #aaa;
+  text-align: left;
+}
+nav button[aria-current] {
+  border-color: currentColor;
+  box-shadow: inset 3px 0 currentColor;
+  font-weight: 600;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-theme="dark"] body {
+  background: #121212;
+  color: #eee;
+}
+[data-theme="dark"] small {
+  color: #bbb;
+}
+[data-theme="dark"] :is(pre, textarea, input, .actions button) {
+  background: #222;
+  color: #eee;
+  border-color: #555;
+}
+[data-theme="dark"] button:not(nav button, .actions button) {
+  background: #eee;
+  color: #111;
+}

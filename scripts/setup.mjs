@@ -18,7 +18,7 @@ if (!existsSync(".dev.vars"))
 mkdirSync(".wrangler", { recursive: true });
 const testing = process.argv.includes("--test");
 const reset = process.argv.includes("--reset");
-const state = testing ? ".wrangler/test" : ".wrangler/state";
+const state = testing ? ".wrangler/test" : ".wrangler/demo";
 if (testing || reset) rmSync(state, { recursive: true, force: true });
 function apply(binding, file) {
   execFileSync(
@@ -38,7 +38,8 @@ function apply(binding, file) {
   );
 }
 apply("REGISTRY", "db/registry.sql");
-for (const name of ["North", "South"]) {
+if (testing) apply("REGISTRY", "db/test-colleges.sql");
+for (const name of testing ? ["ACME", "North", "South"] : ["ACME"]) {
   const file = ".wrangler/" + name + ".sql";
   const hash = await hashPassword(name.toLowerCase() + "-demo-2026");
   writeFileSync(
@@ -54,7 +55,8 @@ for (const name of ["North", "South"]) {
     INSERT OR IGNORE INTO members VALUES ('${role}', 'Batch A', '${role}');
   `,
         )
-        .join(""),
+        .join("") +
+      (name === "ACME" ? readFileSync("db/demo.sql", "utf8") : ""),
   );
   apply(name.toUpperCase(), file);
 }
