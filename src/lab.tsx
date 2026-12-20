@@ -249,7 +249,22 @@ function Assignment({
                     <small>
                       {new Date(submission.received).toLocaleString()}
                     </small>
-                    <pre>{submission.source}</pre>
+                    <label>
+                      Submitted code
+                      <textarea
+                        readOnly
+                        spellCheck={false}
+                        value={submission.source}
+                        rows={Math.min(
+                          18,
+                          submission.source.split("\n").length + 1,
+                        )}
+                      />
+                    </label>
+                    <Practice
+                      code={submission.source}
+                      sample={problem.tests[0].input!}
+                    />
                     {["queued", "paused"].includes(submission.state) && (
                       <>
                         <p>Grading paused. Your submission is safe.</p>

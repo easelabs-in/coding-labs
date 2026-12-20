@@ -59,6 +59,13 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByText("Submit final answer").click();
   await expect(page.getByText("Submission received")).toBeVisible();
+  const submitted = page.getByLabel("Submitted code");
+  await expect(submitted).toHaveValue(starter);
+  await expect(submitted).not.toBeEditable();
+  await page.getByText("Run sample").click();
+  await expect(page.locator("pre")).toContainText("cba", {
+    timeout: 15000,
+  });
   expect(await post(page, { action: "submit", source: "different" })).toBe(409);
   await faculty.reload();
   await expect(

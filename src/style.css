@@ -382,6 +382,10 @@ pre:empty {
 .assignment-detail > * {
   max-width: 780px;
 }
+.assignment-detail textarea[readonly] {
+  min-height: 0;
+  resize: none;
+}
 .assignment-detail p {
   margin: 0 0 14px;
 }
