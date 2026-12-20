@@ -1,6 +1,10 @@
 ![Coding Labs by EaseLabs](assets/coding-labs.png)
 
-Coding Labs is a browser-based workspace for teaching Python in college labs. Each college has its own web address, accounts and private academic records.
+**Problem** — Manually testing each student’s Python code takes time and delays feedback.
+
+**Solution** — Coding Labs lets students submit code in the browser and automatically runs faculty-written tests for grading.
+
+Each college has its own web address, accounts and private academic records.
 
 ## How a lab works with this tool
 
