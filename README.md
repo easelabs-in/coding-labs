@@ -1,4 +1,4 @@
-![Coding Labs by EaseLabs](assets/coding-labs.png)
+![Coding Labs by EaseLabs](assets/coding-labs.svg)
 
 Coding Labs is a planned open-source platform for colleges to teach Python, run practicals and grade assignments.
 
