@@ -262,6 +262,9 @@ nav button small {
 .board-column button small {
   display: block;
 }
+.board-column button small {
+  color: inherit;
+}
 .board-column button {
   text-align: left;
 }
