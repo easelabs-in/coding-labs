@@ -41,3 +41,22 @@ test("ACME opens with three independent assignments", async ({ page }) => {
     "print(123)",
   );
 });
+
+test("faculty can switch assignments from the sidebar", async ({ page }) => {
+  await page.goto("http://acme.localhost:8789");
+  await page.getByLabel("Email").fill("faculty@example.test");
+  await page.getByLabel("Password").fill("acme-demo-2026");
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  const sidebar = page.getByRole("navigation", { name: "Assignments" });
+  await sidebar
+    .getByRole("button", { name: /Square an integer.*Grading paused/ })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Retry grading" }),
+  ).toBeVisible();
+  await sidebar
+    .getByRole("button", { name: /Count words.*Result released/ })
+    .click();
+  await expect(page.getByText("10/10 · 100%")).toBeVisible();
+});

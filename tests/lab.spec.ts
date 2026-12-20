@@ -78,7 +78,9 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   await expect(faculty.getByText("5/10 · 50%")).toBeVisible();
   expect((await state()).submission.result).toBeNull();
   await faculty.getByText("Release result").click();
-  await expect(faculty.getByText("Result released")).toBeVisible();
+  await expect(
+    faculty.locator(".assignment-detail").getByText("Result released"),
+  ).toBeVisible();
   await page.reload();
   await expect(page.getByText("5/10 · 50%")).toBeVisible();
   await expect(page.getByText(/Partial credit/)).toBeVisible();

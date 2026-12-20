@@ -213,3 +213,26 @@ button .lucide {
 nav button small {
   white-space: nowrap;
 }
+.faculty-workspace .assignment-navigation button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.assignment-detail {
+  min-width: 0;
+}
+@media (min-width: 800px) {
+  .signed:has(.faculty-workspace) {
+    width: min(100%, 1080px);
+  }
+  .faculty-workspace {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .faculty-workspace .assignment-navigation {
+    padding-right: 20px;
+    border-right: 1px solid #8886;
+  }
+}

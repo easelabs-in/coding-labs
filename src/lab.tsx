@@ -157,175 +157,184 @@ function Assignment({
   const busy = mutation.isPending;
   const send = mutation.mutate;
   return (
-    <article>
-      <small>
-        Python / {batch} / {role}
-      </small>
-      {lab.assignments.length > 1 && (
-        <nav aria-label="Assignments">
-          <h2>Assignments</h2>
-          {lab.assignments.map((item) => (
-            <Button
-              key={item.id}
-              disabled={busy}
-              aria-current={item.id === id ? "true" : undefined}
-              onClick={() => select(item.id)}
-            >
-              <span>{item.title}</span>
-              <AssignmentStatus state={item.state} deadline={item.deadline} />
-            </Button>
-          ))}
-        </nav>
-      )}
-      {!problem ? (
-        <p>No assignment published yet.</p>
-      ) : (
-        <>
-          <h2>{problem.title}</h2>
-          <p>{problem.prompt}</p>
-          {problem.tests.map((t, i) => (
-            <div className="test" key={i}>
-              <strong>
-                {t.hidden ? "Hidden test" : "Sample"} · {t.marks} marks
-              </strong>
-              {t.input !== undefined && (
-                <code>
-                  {t.input} → {JSON.stringify(t.expected)}
-                </code>
-              )}
-              {result && (
-                <span>{result.verdicts[i] ? "Passed" : "Failed"}</span>
-              )}
-            </div>
-          ))}
-          {!deadline ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                send({
-                  action: "publish",
-                  deadline: new Date(
-                    String(new FormData(event.currentTarget).get("deadline")),
-                  ).getTime(),
-                });
-              }}
-            >
-              <label>
-                Deadline
-                <Input type="datetime-local" name="deadline" required />
-              </label>
-              <Button type="submit" disabled={busy}>
-                <Send aria-hidden="true" />
-                Publish to {batch}
+    <article className={faculty ? "faculty-workspace" : undefined}>
+      <div className="assignment-navigation">
+        <small>
+          Python / {batch} / {role}
+        </small>
+        {(faculty || lab.assignments.length > 1) && (
+          <nav aria-label="Assignments">
+            <h2>Assignments</h2>
+            {faculty && lab.assignments.length === 0 && (
+              <p>No published assignments</p>
+            )}
+            {lab.assignments.map((item) => (
+              <Button
+                key={item.id}
+                disabled={busy}
+                aria-current={item.id === id ? "true" : undefined}
+                onClick={() => select(item.id)}
+              >
+                <span>{item.title}</span>
+                <AssignmentStatus state={item.state} deadline={item.deadline} />
               </Button>
-            </form>
-          ) : (
-            <>
-              <p>Due {new Date(deadline).toLocaleString()}</p>
-              {!submission ? (
-                faculty ? (
-                  <p>Waiting for a submission.</p>
-                ) : Date.now() >= deadline ? (
-                  <p>Submission closed.</p>
+            ))}
+          </nav>
+        )}
+      </div>
+      <div className="assignment-detail">
+        {!problem ? (
+          <p>No assignment published yet.</p>
+        ) : (
+          <>
+            <h2>{problem.title}</h2>
+            <p>{problem.prompt}</p>
+            {problem.tests.map((t, i) => (
+              <div className="test" key={i}>
+                <strong>
+                  {t.hidden ? "Hidden test" : "Sample"} · {t.marks} marks
+                </strong>
+                {t.input !== undefined && (
+                  <code>
+                    {t.input} → {JSON.stringify(t.expected)}
+                  </code>
+                )}
+                {result && (
+                  <span>{result.verdicts[i] ? "Passed" : "Failed"}</span>
+                )}
+              </div>
+            ))}
+            {!deadline ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  send({
+                    action: "publish",
+                    deadline: new Date(
+                      String(new FormData(event.currentTarget).get("deadline")),
+                    ).getTime(),
+                  });
+                }}
+              >
+                <label>
+                  Deadline
+                  <Input type="datetime-local" name="deadline" required />
+                </label>
+                <Button type="submit" disabled={busy}>
+                  <Send aria-hidden="true" />
+                  Publish to {batch}
+                </Button>
+              </form>
+            ) : (
+              <>
+                <p>Due {new Date(deadline).toLocaleString()}</p>
+                {!submission ? (
+                  faculty ? (
+                    <p>Waiting for a submission.</p>
+                  ) : Date.now() >= deadline ? (
+                    <p>Submission closed.</p>
+                  ) : (
+                    <Editor lab={lab} busy={busy} send={send} />
+                  )
                 ) : (
-                  <Editor lab={lab} busy={busy} send={send} />
-                )
-              ) : (
-                <>
-                  <h3>Submission received</h3>
-                  <small>
-                    {new Date(submission.received).toLocaleString()}
-                  </small>
-                  <pre>{submission.source}</pre>
-                  {["queued", "paused"].includes(submission.state) && (
-                    <>
-                      <p>Grading paused. Your submission is safe.</p>
-                      {faculty && (
-                        <Button
-                          disabled={busy}
-                          onClick={() => send({ action: "retry" })}
-                        >
-                          <RotateCcw aria-hidden="true" />
-                          Retry grading
-                        </Button>
-                      )}
-                    </>
-                  )}
-                  {submission.state === "unsupported" && (
-                    <p>No simulated result for this program. Ungraded.</p>
-                  )}
-                  {submission.state === "graded" && !faculty && (
-                    <p>Waiting for faculty to release results.</p>
-                  )}
-                  {result && (
-                    <>
-                      <h3>
-                        {result.score}/{problem.maximum} ·{" "}
-                        {(result.score * 100) / problem.maximum}%
-                      </h3>
-                      {result.reason && (
-                        <p>
-                          Original score {result.original}/{problem.maximum}.{" "}
-                          {result.reason}
-                        </p>
-                      )}
-                      {faculty &&
-                        (submission.state === "released" ? (
-                          <p>Result released</p>
-                        ) : (
-                          <>
-                            <form
-                              onSubmit={(event) => {
-                                event.preventDefault();
-                                const data = new FormData(event.currentTarget);
-                                send({
-                                  action: "override",
-                                  score: Number(data.get("score")),
-                                  reason: data.get("reason"),
-                                });
-                              }}
-                            >
-                              <label>
-                                New score
-                                <Input
-                                  name="score"
-                                  type="number"
-                                  min="0"
-                                  max={problem.maximum}
-                                  required
-                                />
-                              </label>
-                              <label>
-                                Explanation for student
-                                <Input
-                                  name="reason"
-                                  required
-                                  maxLength={1000}
-                                />
-                              </label>
-                              <Button type="submit" disabled={busy}>
-                                <Save aria-hidden="true" />
-                                Save override
+                  <>
+                    <h3>Submission received</h3>
+                    <small>
+                      {new Date(submission.received).toLocaleString()}
+                    </small>
+                    <pre>{submission.source}</pre>
+                    {["queued", "paused"].includes(submission.state) && (
+                      <>
+                        <p>Grading paused. Your submission is safe.</p>
+                        {faculty && (
+                          <Button
+                            disabled={busy}
+                            onClick={() => send({ action: "retry" })}
+                          >
+                            <RotateCcw aria-hidden="true" />
+                            Retry grading
+                          </Button>
+                        )}
+                      </>
+                    )}
+                    {submission.state === "unsupported" && (
+                      <p>No simulated result for this program. Ungraded.</p>
+                    )}
+                    {submission.state === "graded" && !faculty && (
+                      <p>Waiting for faculty to release results.</p>
+                    )}
+                    {result && (
+                      <>
+                        <h3>
+                          {result.score}/{problem.maximum} ·{" "}
+                          {(result.score * 100) / problem.maximum}%
+                        </h3>
+                        {result.reason && (
+                          <p>
+                            Original score {result.original}/{problem.maximum}.{" "}
+                            {result.reason}
+                          </p>
+                        )}
+                        {faculty &&
+                          (submission.state === "released" ? (
+                            <p>Result released</p>
+                          ) : (
+                            <>
+                              <form
+                                onSubmit={(event) => {
+                                  event.preventDefault();
+                                  const data = new FormData(
+                                    event.currentTarget,
+                                  );
+                                  send({
+                                    action: "override",
+                                    score: Number(data.get("score")),
+                                    reason: data.get("reason"),
+                                  });
+                                }}
+                              >
+                                <label>
+                                  New score
+                                  <Input
+                                    name="score"
+                                    type="number"
+                                    min="0"
+                                    max={problem.maximum}
+                                    required
+                                  />
+                                </label>
+                                <label>
+                                  Explanation for student
+                                  <Input
+                                    name="reason"
+                                    required
+                                    maxLength={1000}
+                                  />
+                                </label>
+                                <Button type="submit" disabled={busy}>
+                                  <Save aria-hidden="true" />
+                                  Save override
+                                </Button>
+                              </form>
+                              <Button
+                                disabled={busy}
+                                onClick={() => send({ action: "release" })}
+                              >
+                                <Megaphone aria-hidden="true" />
+                                Release result
                               </Button>
-                            </form>
-                            <Button
-                              disabled={busy}
-                              onClick={() => send({ action: "release" })}
-                            >
-                              <Megaphone aria-hidden="true" />
-                              Release result
-                            </Button>
-                          </>
-                        ))}
-                    </>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </>
-      )}
-      {mutation.error && <p role="alert">{mutation.error.message}</p>}
+                            </>
+                          ))}
+                      </>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+        {mutation.error && <p role="alert">{mutation.error.message}</p>}
+      </div>
     </article>
   );
 }
@@ -342,11 +351,15 @@ function AssignmentStatus({
       ? ([CircleCheck, "Result released"] as const)
       : state === "paused"
         ? ([CirclePause, "Grading paused"] as const)
-        : state
-          ? ([FileCheck, "Submitted"] as const)
-          : deadline <= Date.now()
-            ? ([Lock, "Closed"] as const)
-            : ([Pencil, "Open"] as const);
+        : state === "graded"
+          ? ([FileCheck, "Ready to release"] as const)
+          : state === "unsupported"
+            ? ([CirclePause, "Needs review"] as const)
+            : state
+              ? ([FileCheck, "Submitted"] as const)
+              : deadline <= Date.now()
+                ? ([Lock, "Closed"] as const)
+                : ([Pencil, "Open"] as const);
   return (
     <small>
       <Icon aria-hidden="true" />
