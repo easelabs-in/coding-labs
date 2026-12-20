@@ -115,14 +115,27 @@ function Editor({
 
 export function Workspace() {
   const [id, select] = useState("reverse");
-  return <Assignment key={id} id={id} select={select} />;
+  const [board, showBoard] = useState(false);
+  return (
+    <Assignment
+      key={id}
+      id={id}
+      select={select}
+      board={board}
+      showBoard={showBoard}
+    />
+  );
 }
 function Assignment({
   id,
   select,
+  board,
+  showBoard,
 }: {
   id: string;
   select: (id: string) => void;
+  board: boolean;
+  showBoard: (open: boolean) => void;
 }) {
   const endpoint = "/api/lab?id=" + encodeURIComponent(id);
   const query = useQuery<Lab>({
@@ -133,7 +146,10 @@ function Assignment({
       return res.json();
     },
     refetchInterval: (q) =>
-      q.state.data?.submission?.state === "released" ? false : 4000,
+      q.state.data?.role !== "faculty" &&
+      q.state.data?.submission?.state === "released"
+        ? false
+        : 4000,
   });
   const mutation = useMutation({
     mutationFn: async (body: Command) => {
@@ -156,12 +172,55 @@ function Assignment({
   const result = submission?.result;
   const busy = mutation.isPending;
   const send = mutation.mutate;
+  if (faculty && board) {
+    return (
+      <article>
+        <Button onClick={() => showBoard(false)}>Back to assignment</Button>
+        <h2>Assignment board</h2>
+        <div className="assignment-board">
+          {boardGroups.map(([label, matches]) => {
+            const items = lab.assignments.filter(matches);
+            return (
+              <div className="board-column" key={label}>
+                <h3>
+                  {label} <small>{items.length}</small>
+                </h3>
+                <ul>
+                  {items.map((item) => (
+                    <li key={item.id}>
+                      <Button
+                        onClick={() => {
+                          select(item.id);
+                          showBoard(false);
+                        }}
+                      >
+                        <span>{item.title}</span>
+                        <AssignmentStatus
+                          state={item.state}
+                          deadline={item.deadline}
+                        />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </article>
+    );
+  }
   return (
     <article className={faculty ? "faculty-workspace" : undefined}>
       <div className="assignment-navigation">
         <small>
           Python / {batch} / {role}
         </small>
+        {faculty && (
+          <Button onClick={() => showBoard(true)} disabled={busy}>
+            Assignment board
+          </Button>
+        )}
         {(faculty || lab.assignments.length > 1) && (
           <nav aria-label="Assignments">
             <h2>Assignments</h2>
@@ -367,3 +426,21 @@ function AssignmentStatus({
     </small>
   );
 }
+
+type AssignmentEntry = Lab["assignments"][number];
+const boardGroups: [string, (item: AssignmentEntry) => boolean][] = [
+  ["Open", (item) => !item.state && item.deadline > Date.now()],
+  [
+    "Needs grading",
+    (item) =>
+      item.state === "queued" ||
+      item.state === "paused" ||
+      item.state === "unsupported",
+  ],
+  ["Ready to release", (item) => item.state === "graded"],
+  ["Released", (item) => item.state === "released"],
+  [
+    "Closed without submission",
+    (item) => !item.state && item.deadline <= Date.now(),
+  ],
+];

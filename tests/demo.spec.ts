@@ -59,4 +59,14 @@ test("faculty can switch assignments from the sidebar", async ({ page }) => {
     .getByRole("button", { name: /Count words.*Result released/ })
     .click();
   await expect(page.getByText("10/10 · 100%")).toBeVisible();
+  await page.getByRole("button", { name: "Assignment board" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Needs grading 1" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /Square an integer.*Grading paused/ })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Retry grading" }),
+  ).toBeVisible();
 });

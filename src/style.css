@@ -236,3 +236,31 @@ nav button small {
     border-right: 1px solid #8886;
   }
 }
+.signed:has(.assignment-board) {
+  width: min(100%, 1080px);
+}
+.assignment-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+}
+.board-column {
+  border: 1px solid #8886;
+  padding: 12px;
+}
+.board-column h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.board-column ul {
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+.board-column button span,
+.board-column button small {
+  display: block;
+}
+.board-column button {
+  text-align: left;
+}
