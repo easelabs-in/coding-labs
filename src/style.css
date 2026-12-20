@@ -13,7 +13,7 @@ main {
   margin: clamp(28px, 9vh, 110px) auto;
   padding: 0 20px;
 }
-img {
+.login-banner {
   width: 100%;
   display: block;
 }
@@ -63,8 +63,21 @@ button:disabled {
 .signed {
   margin: 24px auto;
 }
-.signed img {
-  width: min(100%, 310px);
+.acme {
+  display: flex;
+  align-items: center;
+  gap: 0.32em;
+  font-size: 36px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.acme img {
+  width: 1.35em;
+  height: 1.35em;
+}
+[data-theme="dark"] .acme img {
+  filter: invert(1);
 }
 .signed section {
   width: 100%;

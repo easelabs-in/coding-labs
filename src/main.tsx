@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
+import acmeMark from "../assets/acme.svg";
 import banner from "../assets/coding-labs.png";
 import "./style.css";
 
@@ -72,10 +73,11 @@ function College() {
       return client.invalidateQueries({ queryKey: ["session"] });
     },
   });
+  const isAcme = college.data?.name === "ACME";
   return (
     <main className={session.data ? "signed" : ""}>
       <div className="topbar">
-        {session.data && (
+        {(session.data || isAcme) && (
           <span className="brand">
             Coding Labs <small>by EaseLabs</small>
           </span>
@@ -89,7 +91,7 @@ function College() {
           {theme === "light" ? "Dark theme" : "Light theme"}
         </Button>
       </div>
-      {session.data === null && (
+      {session.data === null && college.data && !isAcme && (
         <img
           className="login-banner"
           src={banner}
@@ -103,7 +105,10 @@ function College() {
           <p>Loading…</p>
         ) : (
           <>
-            <h1>{college.data.name}</h1>
+            <h1 className={isAcme ? "acme" : undefined}>
+              {isAcme && <img src={acmeMark} alt="" width="48" height="48" />}
+              {college.data.name}
+            </h1>
             {session.data ? (
               <>
                 <div className="actions">

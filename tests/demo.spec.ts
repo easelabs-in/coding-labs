@@ -6,7 +6,12 @@ test("ACME opens with three independent assignments", async ({ page }) => {
     page.getByRole("heading", { name: "ACME", exact: true }),
   ).toBeVisible();
   const banner = page.getByAltText("Coding Labs by EaseLabs");
-  await expect(banner).toBeVisible();
+  const mark = page.locator("h1 img");
+  await expect(mark).toBeVisible();
+  await expect
+    .poll(() => mark.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(banner).toHaveCount(0);
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await page.getByLabel("Email").fill("student@example.test");
   await page.getByLabel("Password").fill("acme-demo-2026");
@@ -14,6 +19,8 @@ test("ACME opens with three independent assignments", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "Assignments" });
   await expect(nav.getByRole("button")).toHaveCount(3);
   await expect(banner).toHaveCount(0);
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveCSS("filter", "invert(1)");
   await page.getByRole("textbox", { name: "Python" }).fill("print(123)");
   await nav.getByText("Square an integer").click();
   await expect(page.getByText(/Your submission is safe/)).toBeVisible();
