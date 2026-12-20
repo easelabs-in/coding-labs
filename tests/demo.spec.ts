@@ -48,6 +48,10 @@ test("faculty can switch assignments from the sidebar", async ({ page }) => {
   await page.getByLabel("Password").fill("acme-demo-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
 
+  await expect(
+    page.getByRole("heading", { name: "Assignment board" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "List view" }).click();
   const sidebar = page.getByRole("navigation", { name: "Assignments" });
   await sidebar
     .getByRole("button", { name: /Square an integer.*Grading paused/ })
@@ -59,7 +63,7 @@ test("faculty can switch assignments from the sidebar", async ({ page }) => {
     .getByRole("button", { name: /Count words.*Result released/ })
     .click();
   await expect(page.getByText("10/10 · 100%")).toBeVisible();
-  await page.getByRole("button", { name: "Assignment board" }).click();
+  await page.getByRole("button", { name: "Board view" }).click();
   await expect(
     page.getByRole("heading", { name: "Needs grading 1" }),
   ).toBeVisible();

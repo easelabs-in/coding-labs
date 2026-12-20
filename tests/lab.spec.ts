@@ -29,6 +29,7 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   test.setTimeout(90000);
   const faculty = await browser.newPage();
   await login(faculty, "faculty");
+  await faculty.getByRole("button", { name: "List view" }).click();
   await expect(faculty.getByLabel("Deadline")).toBeVisible();
   expect(await post(faculty, { action: "publish", deadline: 1 })).toBe(400);
   await faculty.getByLabel("Deadline").fill("2099-01-01T12:00");
@@ -61,6 +62,7 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   await expect(page.getByText("Submission received")).toBeVisible();
   expect(await post(page, { action: "submit", source: "different" })).toBe(409);
   await faculty.reload();
+  await faculty.getByRole("button", { name: "List view" }).click();
   await expect(
     faculty.getByText("Grading paused.", { exact: false }),
   ).toBeVisible();

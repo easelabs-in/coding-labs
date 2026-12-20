@@ -115,7 +115,7 @@ function Editor({
 
 export function Workspace() {
   const [id, select] = useState("reverse");
-  const [board, showBoard] = useState(false);
+  const [board, showBoard] = useState(true);
   return (
     <Assignment
       key={id}
@@ -175,7 +175,13 @@ function Assignment({
   if (faculty && board) {
     return (
       <article>
-        <Button onClick={() => showBoard(false)}>Back to assignment</Button>
+        <Button onClick={() => showBoard(false)}>List view</Button>
+        {lab.assignments.length === 0 && (
+          <p>
+            No published assignments. Switch to List view to publish the first
+            lab.
+          </p>
+        )}
         <h2>Assignment board</h2>
         <div className="assignment-board">
           {boardGroups.map(([label, matches]) => {
@@ -218,7 +224,7 @@ function Assignment({
         </small>
         {faculty && (
           <Button onClick={() => showBoard(true)} disabled={busy}>
-            Assignment board
+            Board view
           </Button>
         )}
         {(faculty || lab.assignments.length > 1) && (
