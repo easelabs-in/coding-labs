@@ -76,7 +76,7 @@ function College() {
   });
   const isAcme = college.data?.name === "ACME";
   return (
-    <main className={session.data ? "signed" : ""}>
+    <main className={session.data ? "app signed" : "app"}>
       <header className="topbar">
         {college.data && (
           <h1 className={isAcme ? "acme" : undefined}>
@@ -115,48 +115,50 @@ function College() {
           alt="Coding Labs by EaseLabs"
         />
       )}
-      <section>
+      <section className="app-content">
         {college.isError || session.isError ? (
           <p role="alert">Could not load your college. Reload to try again.</p>
         ) : college.isPending || session.isPending ? (
           <p>Loading…</p>
+        ) : session.data ? (
+          <Workspace />
         ) : (
-          <>
-            {session.data ? (
-              <Workspace />
-            ) : (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  action.mutate(new FormData(event.currentTarget));
-                }}
+          <div className="auth-card">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                action.mutate(new FormData(event.currentTarget));
+              }}
+            >
+              <label>
+                Email
+                <Input
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                />
+              </label>
+              <label>
+                Password
+                <Input
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+              <Button
+                type="submit"
+                className="primary"
+                disabled={action.isPending}
               >
-                <label>
-                  Email
-                  <Input
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                    required
-                  />
-                </label>
-                <label>
-                  Password
-                  <Input
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-                <Button type="submit" disabled={action.isPending}>
-                  <LogIn aria-hidden="true" />
-                  Sign in
-                </Button>
-              </form>
-            )}
+                <LogIn aria-hidden="true" />
+                Sign in
+              </Button>
+            </form>
             {action.error && <p role="alert">{action.error.message}</p>}
-          </>
+          </div>
         )}
       </section>
       <footer className="app-footer">

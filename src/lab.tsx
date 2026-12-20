@@ -100,6 +100,7 @@ function Editor({
         <code>.lower()</code>. Other programs may stay ungraded.
       </p>
       <Button
+        className="primary"
         disabled={busy || !source.trim() || Date.now() >= lab.deadline!}
         onClick={() => {
           if (window.confirm("Submit this code? You can only submit once."))
@@ -172,82 +173,107 @@ function Assignment({
   const result = submission?.result;
   const busy = mutation.isPending;
   const send = mutation.mutate;
+  const navigation = (
+    <aside className="assignment-navigation">
+      <small>
+        Python / {batch} / {role}
+      </small>
+      {(faculty || lab.assignments.length > 0) && (
+        <nav aria-label="Assignments">
+          <h2>Assignments</h2>
+          {faculty && lab.assignments.length === 0 && (
+            <p>No published assignments</p>
+          )}
+          {lab.assignments.map((item) => (
+            <Button
+              key={item.id}
+              disabled={busy}
+              aria-current={!board && item.id === id ? "true" : undefined}
+              onClick={() => {
+                select(item.id);
+                showBoard(false);
+              }}
+            >
+              <span>{item.title}</span>
+              <AssignmentStatus state={item.state} deadline={item.deadline} />
+            </Button>
+          ))}
+        </nav>
+      )}
+    </aside>
+  );
+  const viewSwitch = faculty && (
+    <div className="view-toolbar">
+      <div className="segmented" role="group" aria-label="Assignment view">
+        <Button
+          aria-pressed={board}
+          disabled={busy}
+          onClick={() => showBoard(true)}
+        >
+          Board view
+        </Button>
+        <Button
+          aria-pressed={!board}
+          disabled={busy}
+          onClick={() => showBoard(false)}
+        >
+          List view
+        </Button>
+      </div>
+    </div>
+  );
   if (faculty && board) {
     return (
-      <article>
-        <Button onClick={() => showBoard(false)}>List view</Button>
-        {lab.assignments.length === 0 && (
-          <p>
-            No published assignments. Switch to List view to publish the first
-            lab.
-          </p>
-        )}
-        <h2>Assignment board</h2>
-        <div className="assignment-board">
-          {boardGroups.map(([label, matches]) => {
-            const items = lab.assignments.filter(matches);
-            return (
-              <div className="board-column" key={label}>
-                <h3>
-                  {label} <small>{items.length}</small>
-                </h3>
-                <ul>
-                  {items.map((item) => (
-                    <li key={item.id}>
-                      <Button
-                        onClick={() => {
-                          select(item.id);
-                          showBoard(false);
-                        }}
-                      >
-                        <span>{item.title}</span>
-                        <AssignmentStatus
-                          state={item.state}
-                          deadline={item.deadline}
-                        />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+      <article className="workspace faculty-workspace">
+        {navigation}
+        <div className="workspace-main">
+          {viewSwitch}
+          <h2>Assignment board</h2>
+          {lab.assignments.length === 0 && (
+            <p>
+              No published assignments. Switch to List view to publish the first
+              lab.
+            </p>
+          )}
+          <div className="assignment-board">
+            {boardGroups.map(([label, matches]) => {
+              const items = lab.assignments.filter(matches);
+              return (
+                <div className="board-column" key={label}>
+                  <h3>
+                    {label} <small>{items.length}</small>
+                  </h3>
+                  <ul>
+                    {items.map((item) => (
+                      <li key={item.id}>
+                        <Button
+                          onClick={() => {
+                            select(item.id);
+                            showBoard(false);
+                          }}
+                        >
+                          <span>{item.title}</span>
+                          <AssignmentStatus
+                            state={item.state}
+                            deadline={item.deadline}
+                          />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </article>
     );
   }
   return (
-    <article className={faculty ? "faculty-workspace" : undefined}>
-      <div className="assignment-navigation">
-        <small>
-          Python / {batch} / {role}
-        </small>
-        {faculty && (
-          <Button onClick={() => showBoard(true)} disabled={busy}>
-            Board view
-          </Button>
-        )}
-        {(faculty || lab.assignments.length > 1) && (
-          <nav aria-label="Assignments">
-            <h2>Assignments</h2>
-            {faculty && lab.assignments.length === 0 && (
-              <p>No published assignments</p>
-            )}
-            {lab.assignments.map((item) => (
-              <Button
-                key={item.id}
-                disabled={busy}
-                aria-current={item.id === id ? "true" : undefined}
-                onClick={() => select(item.id)}
-              >
-                <span>{item.title}</span>
-                <AssignmentStatus state={item.state} deadline={item.deadline} />
-              </Button>
-            ))}
-          </nav>
-        )}
-      </div>
+    <article className={faculty ? "workspace faculty-workspace" : "workspace"}>
+      {navigation}
       <div className="assignment-detail">
+        {viewSwitch}
         {!problem ? (
           <p>No assignment published yet.</p>
         ) : (
@@ -285,7 +311,7 @@ function Assignment({
                   Deadline
                   <Input type="datetime-local" name="deadline" required />
                 </label>
-                <Button type="submit" disabled={busy}>
+                <Button className="primary" type="submit" disabled={busy}>
                   <Send aria-hidden="true" />
                   Publish to {batch}
                 </Button>
@@ -382,6 +408,7 @@ function Assignment({
                                 </Button>
                               </form>
                               <Button
+                                className="primary"
                                 disabled={busy}
                                 onClick={() => send({ action: "release" })}
                               >

@@ -68,6 +68,7 @@ test("faculty can switch assignments from the sidebar", async ({ page }) => {
     page.getByRole("heading", { name: "Needs grading 1" }),
   ).toBeVisible();
   await page
+    .locator(".assignment-board")
     .getByRole("button", { name: /Square an integer.*Grading paused/ })
     .click();
   await expect(
