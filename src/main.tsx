@@ -79,7 +79,17 @@ function College() {
       <div className="topbar">
         {(session.data || isAcme) && (
           <span className="brand">
-            Coding Labs <small>by EaseLabs</small>
+            Coding Labs{" "}
+            <small>
+              by{" "}
+              <a
+                href="https://easelabs.in/?utm_source=coding-labs&utm_medium=referral"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                EaseLabs
+              </a>
+            </small>
           </span>
         )}
         <Button

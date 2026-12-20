@@ -5,6 +5,12 @@ test("ACME opens with three independent assignments", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "ACME", exact: true }),
   ).toBeVisible();
+  const byline = page.getByRole("link", { name: "EaseLabs" });
+  await expect(byline).toHaveAttribute(
+    "href",
+    "https://easelabs.in/?utm_source=coding-labs&utm_medium=referral",
+  );
+  await expect(byline).toHaveCSS("text-decoration-line", "underline");
   const banner = page.getByAltText("Coding Labs by EaseLabs");
   const mark = page.locator("h1 img");
   await expect(mark).toBeVisible();
@@ -20,6 +26,7 @@ test("ACME opens with three independent assignments", async ({ page }) => {
   await expect(nav.getByRole("button")).toHaveCount(3);
   await expect(banner).toHaveCount(0);
   await expect(mark).toBeVisible();
+  await expect(byline).toBeVisible();
   await expect(mark).toHaveCSS("filter", "invert(1)");
   await page.getByRole("textbox", { name: "Python" }).fill("print(123)");
   await nav.getByText("Square an integer").click();

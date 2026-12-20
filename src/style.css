@@ -159,6 +159,11 @@ nav button {
 .brand {
   font-weight: 600;
 }
+.brand a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 .brand small {
   font-weight: 400;
 }
