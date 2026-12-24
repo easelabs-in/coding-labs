@@ -1,10 +1,14 @@
 import { test, expect } from "@playwright/test";
+// Requests handled around a service worker can skip page.route.
+test.use({ serviceWorkers: "block" });
 test("only the selected college can authenticate its student", async ({
   page,
   context,
 }) => {
   const north = "http://north.localhost:8789",
     south = "http://south.localhost:8789";
+  // The lab walkthrough edits as the same student, so never claim that draft here.
+  await page.route("**/api/draft?*", (route) => route.abort());
   await page.goto(north);
   await expect(page.getByRole("heading")).toHaveText("North College");
   async function login(password: string) {

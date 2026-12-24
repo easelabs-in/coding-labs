@@ -1,5 +1,6 @@
 import { hashPassword } from "better-auth/crypto";
 import { randomBytes } from "node:crypto";
+import { testDrafts } from "./test-drafts.mjs";
 import { execFileSync } from "node:child_process";
 import {
   rmSync,
@@ -56,7 +57,8 @@ for (const name of testing ? ["ACME", "North", "South"] : ["ACME"]) {
   `,
         )
         .join("") +
-      (name === "ACME" ? readFileSync("db/demo.sql", "utf8") : ""),
+      (name === "ACME" ? readFileSync("db/demo.sql", "utf8") : "") +
+      (testing && name !== "South" ? testDrafts(hash) : ""),
   );
   apply(name.toUpperCase(), file);
 }
