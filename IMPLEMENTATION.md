@@ -1,4 +1,4 @@
-# Coding Labs
+# Dojo Labs
 
 Build one Python assignment from publication to grading. Prove two colleges can use it without seeing each other's data.
 
@@ -23,7 +23,8 @@ Build one Python assignment from publication to grading. Prove two colleges can 
 - [ ] Show local, syncing and server-saved states. Allow one editor. Preserve offline drafts for manual recovery.
 - [ ] Auto-submit the latest server draft at the deadline. Test simultaneous manual submission. Record zero for students who never started.
 - [ ] Support reopening with a reason, personal deadlines and late enrollment.
-- [ ] Connect managed grading. Pause at quota. Retry service failures three times, then flag for review.
+- [x] Grade in the background behind a provider interface. Pause at the monthly college limit. Retry service failures three times, then flag for review.
+- [ ] Connect a managed grading provider. Schedule a sweep so queued work resumes without page visits.
 - [ ] Test result release rules and faulty test exclusions. Reduce the maximum, cap overrides and flag them for review.
 
 ## 4. Run a college

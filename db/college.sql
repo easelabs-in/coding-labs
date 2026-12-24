@@ -54,3 +54,31 @@ CREATE TABLE IF NOT EXISTS drafts (
   PRIMARY KEY (batch,lab_id,student),
   FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id)
 );
+
+-- Grading queue and usage. See worker/grading.ts.
+-- A submission in state 'unsupported' is ungraded and needs faculty review.
+CREATE TABLE IF NOT EXISTS grading_jobs (
+  batch TEXT NOT NULL,
+  lab_id TEXT NOT NULL,
+  student TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_attempt INTEGER NOT NULL DEFAULT 0,
+  token TEXT,
+  lease_until INTEGER,
+  cause TEXT CHECK (cause IN ('service','unsupported')),
+  PRIMARY KEY (batch,lab_id,student)
+);
+
+CREATE TABLE IF NOT EXISTS grading_charges (
+  batch TEXT NOT NULL,
+  lab_id TEXT NOT NULL,
+  student TEXT NOT NULL,
+  month TEXT NOT NULL,
+  PRIMARY KEY (batch,lab_id,student)
+);
+
+CREATE TABLE IF NOT EXISTS grading_limit (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  monthly INTEGER NOT NULL CHECK (monthly >= 0)
+);
+INSERT OR IGNORE INTO grading_limit VALUES (1, 1000);
