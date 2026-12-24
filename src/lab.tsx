@@ -1,19 +1,27 @@
 import {
   Send,
   RotateCcw,
-  Megaphone,
-  Save,
   CircleCheck,
   CirclePause,
   FileCheck,
   Lock,
   Pencil,
+  TriangleAlert,
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { Practice } from "./practice";
+import {
+  Result,
+  ReleaseSelect,
+  releaseLabels,
+  SkipTest,
+  statusLabel,
+  type ReleaseRule,
+  type Submitted,
+} from "./results";
 
 type Lab = {
   id: string;
@@ -22,34 +30,28 @@ type Lab = {
     title: string;
     deadline: number;
     state: string | null;
+    review: boolean;
   }[];
   role: "student" | "faculty";
   user: string;
   batch: string;
   deadline: number | null;
+  release: ReleaseRule;
   problem: null | {
     title: string;
     prompt: string;
     starter: string;
     maximum: number;
+    published: number;
     tests: {
       input?: string;
       expected?: string;
       hidden: boolean;
       marks: number;
+      skipped: boolean;
     }[];
   };
-  submission: null | {
-    source: string;
-    received: number;
-    state: string;
-    result: null | {
-      score: number;
-      original: number;
-      reason: string | null;
-      verdicts: boolean[];
-    };
-  };
+  submission: null | Submitted;
 };
 type Command = Record<string, unknown>;
 
@@ -158,6 +160,7 @@ function Assignment({
   const { role, batch, problem, submission, deadline } = lab;
   const faculty = role === "faculty";
   const result = submission?.result;
+  const allSkipped = problem?.tests.every((t) => t.skipped);
   const busy = mutation.isPending;
   const send = mutation.mutate;
   const navigation = (
@@ -179,7 +182,7 @@ function Assignment({
               onClick={() => select(item.id)}
             >
               <span>{item.title}</span>
-              <AssignmentStatus state={item.state} deadline={item.deadline} />
+              <AssignmentStatus {...item} faculty={faculty} />
             </Button>
           ))}
         </nav>
@@ -206,11 +209,25 @@ function Assignment({
                     {t.input} → {JSON.stringify(t.expected)}
                   </code>
                 )}
-                {result && (
+                {result && !t.skipped && (
                   <span>{result.verdicts[i] ? "Passed" : "Failed"}</span>
                 )}
+                <SkipTest
+                  skipped={t.skipped}
+                  faculty={faculty}
+                  disabled={busy}
+                  skip={
+                    deadline ? () => send({ action: "skip", test: i }) : null
+                  }
+                />
               </div>
             ))}
+            {faculty && allSkipped && (
+              <p className="review">
+                <strong>Double-check.</strong> Every test is skipped, so this
+                assignment has no marks to count.
+              </p>
+            )}
             {!deadline ? (
               <form
                 onSubmit={(event) => {
@@ -220,6 +237,7 @@ function Assignment({
                     deadline: new Date(
                       String(new FormData(event.currentTarget).get("deadline")),
                     ).getTime(),
+                    release: new FormData(event.currentTarget).get("release"),
                   });
                 }}
               >
@@ -227,6 +245,7 @@ function Assignment({
                   Deadline
                   <Input type="datetime-local" name="deadline" required />
                 </label>
+                <ReleaseSelect />
                 <Button className="primary" type="submit" disabled={busy}>
                   <Send aria-hidden="true" />
                   Publish to {batch}
@@ -235,6 +254,7 @@ function Assignment({
             ) : (
               <>
                 <p>Due {new Date(deadline).toLocaleString()}</p>
+                {faculty && <p>Share marks: {releaseLabels[lab.release]}</p>}
                 {!submission ? (
                   faculty ? (
                     <p>Waiting for a submission.</p>
@@ -289,74 +309,14 @@ function Assignment({
                     {submission.state === "unsupported" && (
                       <p>No simulated result for this program. Ungraded.</p>
                     )}
-                    {submission.state === "graded" && !faculty && (
-                      <p>Waiting for faculty to release results.</p>
-                    )}
-                    {result && (
-                      <>
-                        <h3>
-                          {result.score}/{problem.maximum} ·{" "}
-                          {(result.score * 100) / problem.maximum}%
-                        </h3>
-                        {result.reason && (
-                          <p>
-                            Original score {result.original}/{problem.maximum}.{" "}
-                            {result.reason}
-                          </p>
-                        )}
-                        {faculty &&
-                          (submission.state === "released" ? (
-                            <p>Result released</p>
-                          ) : (
-                            <>
-                              <form
-                                onSubmit={(event) => {
-                                  event.preventDefault();
-                                  const data = new FormData(
-                                    event.currentTarget,
-                                  );
-                                  send({
-                                    action: "override",
-                                    score: Number(data.get("score")),
-                                    reason: data.get("reason"),
-                                  });
-                                }}
-                              >
-                                <label>
-                                  New score
-                                  <Input
-                                    name="score"
-                                    type="number"
-                                    min="0"
-                                    max={problem.maximum}
-                                    required
-                                  />
-                                </label>
-                                <label>
-                                  Explanation for student
-                                  <Input
-                                    name="reason"
-                                    required
-                                    maxLength={1000}
-                                  />
-                                </label>
-                                <Button type="submit" disabled={busy}>
-                                  <Save aria-hidden="true" />
-                                  Save override
-                                </Button>
-                              </form>
-                              <Button
-                                className="primary"
-                                disabled={busy}
-                                onClick={() => send({ action: "release" })}
-                              >
-                                <Megaphone aria-hidden="true" />
-                                Release result
-                              </Button>
-                            </>
-                          ))}
-                      </>
-                    )}
+                    <Result
+                      submission={submission}
+                      problem={problem}
+                      faculty={faculty}
+                      release={lab.release}
+                      busy={busy}
+                      send={send}
+                    />
                   </>
                 )}
               </>
@@ -372,17 +332,25 @@ function Assignment({
 function AssignmentStatus({
   state,
   deadline,
+  review,
+  faculty,
 }: {
   state: string | null;
   deadline: number;
+  review: boolean;
+  faculty: boolean;
 }) {
-  const [Icon, label] =
-    state === "released"
-      ? ([CircleCheck, "Result released"] as const)
+  const [Icon, label] = review
+    ? ([TriangleAlert, "Double-check"] as const)
+    : state === "released"
+      ? ([CircleCheck, statusLabel.released] as const)
       : state === "paused"
         ? ([CirclePause, "Grading paused"] as const)
         : state === "graded"
-          ? ([FileCheck, "Ready to release"] as const)
+          ? ([
+              FileCheck,
+              faculty ? statusLabel.ready : statusLabel.soon,
+            ] as const)
           : state === "unsupported"
             ? ([CirclePause, "Needs review"] as const)
             : state

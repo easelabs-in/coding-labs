@@ -37,6 +37,23 @@ function apply(binding, file) {
     { stdio: ["ignore", "ignore", "inherit"] },
   );
 }
+// Test-only batches, so result tests never share an assignment.
+function otherBatches(hash) {
+  return ["b", "c", "d", "e", "f"]
+    .flatMap((batch) =>
+      ["student", "faculty"].map((role) => {
+        const id = `${role}-${batch}`;
+        return `
+    INSERT OR IGNORE INTO user (id,name,email,emailVerified,createdAt,updatedAt)
+    VALUES ('${id}','North ${id}','${id}@example.test',1,unixepoch()*1000,unixepoch()*1000);
+    INSERT OR IGNORE INTO account (id,accountId,providerId,userId,password,createdAt,updatedAt)
+    VALUES ('${id}','${id}','credential','${id}','${hash}',unixepoch()*1000,unixepoch()*1000);
+    INSERT OR IGNORE INTO members VALUES ('${id}', 'Batch ${batch.toUpperCase()}', '${role}');
+  `;
+      }),
+    )
+    .join("");
+}
 apply("REGISTRY", "db/registry.sql");
 if (testing) apply("REGISTRY", "db/test-colleges.sql");
 for (const name of testing ? ["ACME", "North", "South"] : ["ACME"]) {
@@ -56,6 +73,7 @@ for (const name of testing ? ["ACME", "North", "South"] : ["ACME"]) {
   `,
         )
         .join("") +
+      (testing && name === "North" ? otherBatches(hash) : "") +
       (name === "ACME" ? readFileSync("db/demo.sql", "utf8") : ""),
   );
   apply(name.toUpperCase(), file);

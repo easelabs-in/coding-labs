@@ -57,7 +57,7 @@ test("faculty can switch assignments from the sidebar", async ({ page }) => {
     page.getByRole("button", { name: "Retry grading" }),
   ).toBeVisible();
   await sidebar
-    .getByRole("button", { name: /Count words.*Result released/ })
+    .getByRole("button", { name: /Count words.*Marks are out/ })
     .click();
   await expect(page.getByText("10/10 · 100%")).toBeVisible();
 });
