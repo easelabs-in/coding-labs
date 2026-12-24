@@ -28,6 +28,9 @@ async function run(page: Page, code: string) {
 const message = (page: Page) => page.getByRole("status");
 const slow = { timeout: 20000 };
 
+// The page keeps refreshing, so a request can still be open when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 test("samples show real lines and mark the ones that differ", async ({
   page,
 }) => {

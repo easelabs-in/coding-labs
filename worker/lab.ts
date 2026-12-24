@@ -158,8 +158,7 @@ export function labRequest(
             doubleCheck: settings.review !== null,
             restored: settings.review === 1,
             canShare: submission.state === "graded" && rule === "manual",
-            canChange:
-              submission.state === "graded" || settings.review !== null,
+            canChange: ["graded", "released"].includes(submission.state),
           }),
           result: verdicts && {
             original: submission.score!,

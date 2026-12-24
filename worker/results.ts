@@ -127,7 +127,7 @@ export async function restoreTest(
   return restored.meta.changes === 1;
 }
 
-// A flagged score stays editable after release so faculty can check it.
+// Scores stay editable after release, so faculty can fix a mistake.
 export async function changeScore(
   db: D1Database,
   key: string[],
@@ -139,8 +139,7 @@ export async function changeScore(
     db
       .prepare(
         `UPDATE submissions SET override=?, reason=? WHERE batch=? AND lab_id=? AND student=?
-        AND (state='graded' OR (state='released' AND EXISTS(SELECT 1 FROM score_reviews f
-          WHERE f.batch=submissions.batch AND f.lab_id=submissions.lab_id AND f.student=submissions.student)))
+        AND state IN ('graded','released')
         AND (SELECT json_group_array(test) FROM (SELECT test FROM exclusions e
           WHERE e.batch=submissions.batch AND e.lab_id=submissions.lab_id ORDER BY test))=?`,
       )

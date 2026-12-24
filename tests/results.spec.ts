@@ -106,6 +106,16 @@ test("manual and after-deadline rules share marks only after their trigger", asy
   expectNoMarks(await manual.student.lab());
   expect(await manual.faculty.post({ action: "release" })).toBe(200);
   expect((await manual.student.lab()).submission.result.score).toBe(3);
+
+  // Faculty can still fix a score after students have seen it.
+  expect((await manual.faculty.lab()).submission.canChange).toBe(true);
+  expect(
+    await manual.faculty.post({ action: "override", score: 6, reason: "Fix." }),
+  ).toBe(200);
+  expect((await manual.student.lab()).submission).toMatchObject({
+    state: "released",
+    result: { score: 6, original: 3, reason: "Fix." },
+  });
 });
 
 test("right away shares after grading; skipped tests cap changed scores", async () => {

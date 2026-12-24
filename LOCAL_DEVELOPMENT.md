@@ -69,7 +69,7 @@ Faculty choose **Share marks** when publishing. The demo assignments use **I'll 
 | After deadline | Once the deadline passes and grading has finished |
 | I'll do it | After faculty select **Share marks now** |
 
-The server checks the rule on every request, so no scheduled job is needed. With the first two choices, faculty can still change a score after students see it.
+The server checks the rule on every request, so no scheduled job is needed. Faculty can still change a score after students see it.
 
 Faculty can select **Skip this test** on a published assignment. The test stops counting for everyone, and a changed score is capped at the new maximum. **Count this test** undoes it: marks and the maximum return, and a capped score goes back to what faculty entered. **Double-check** marks a changed score until faculty save it again, or an assignment with every test skipped.
 
