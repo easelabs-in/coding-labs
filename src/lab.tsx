@@ -221,6 +221,7 @@ function Assignment({
                   skip={
                     deadline ? () => send({ action: "skip", test: i }) : null
                   }
+                  restore={() => send({ action: "restore", test: i })}
                 />
               </div>
             ))}

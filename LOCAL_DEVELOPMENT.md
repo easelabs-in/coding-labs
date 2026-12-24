@@ -71,7 +71,7 @@ Faculty choose **Share marks** when publishing. The demo assignments use **I'll 
 
 The server checks the rule on every request, so no scheduled job is needed. With the first two choices, faculty can still change a score after students see it.
 
-Faculty can select **Skip this test** on a published assignment. This cannot be undone. The test stops counting for everyone, and a changed score is capped at the new maximum. **Double-check** marks a changed score until faculty save it again, or an assignment with every test skipped.
+Faculty can select **Skip this test** on a published assignment. The test stops counting for everyone, and a changed score is capped at the new maximum. **Count this test** undoes it: marks and the maximum return, and a capped score goes back to what faculty entered. **Double-check** marks a changed score until faculty save it again, or an assignment with every test skipped.
 
 ## Reset
 

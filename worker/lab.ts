@@ -7,6 +7,7 @@ import {
   isReleased,
   isReleaseRule,
   listedAssignment,
+  restoreTest,
   resultSettingsSql,
   saveReleaseRule,
   skipTest,
@@ -103,7 +104,8 @@ export function labRequest(
     const settings = (yield* first<{
       rule: ReleaseRule | null;
       skipped: string;
-      doubleCheck: number;
+      // Set when a changed score is flagged: 1 after a restore, 0 after a skip.
+      review: number | null;
     }>(resultSettingsSql, batch, id, batch, id, ...key))!;
     const rule = settings.rule ?? "manual";
     const skipped = new Set<number>(JSON.parse(settings.skipped));
@@ -153,10 +155,11 @@ export function labRequest(
           state: released ? "released" : submission.state,
           review: submission.review,
           ...(faculty && {
-            doubleCheck: Boolean(settings.doubleCheck),
+            doubleCheck: settings.review !== null,
+            restored: settings.review === 1,
             canShare: submission.state === "graded" && rule === "manual",
             canChange:
-              submission.state === "graded" || Boolean(settings.doubleCheck),
+              submission.state === "graded" || settings.review !== null,
           }),
           result: verdicts && {
             original: submission.score!,
@@ -221,16 +224,20 @@ export function labRequest(
       return Response.json({ received: true }, { status: 201 });
     }
     if (!faculty) return error("Faculty only", 403);
-    if (action === "skip") {
+    if (action === "skip" || action === "restore") {
       if (
         typeof test !== "number" ||
         !Number.isInteger(test) ||
         test < 0 ||
         test >= lab.tests.length
       )
-        return error("Choose a test to skip.");
+        return error("Choose a test.");
       if (
-        !(yield* Effect.tryPromise(() => skipTest(db, batch, id, test, user)))
+        !(yield* Effect.tryPromise(() =>
+          action === "skip"
+            ? skipTest(db, batch, id, test, user)
+            : restoreTest(db, batch, id, test, lab.tests[test].marks),
+        ))
       )
         return conflict();
       return Response.json({ ok: true });
@@ -253,7 +260,7 @@ export function labRequest(
         return error("Enter valid marks and an explanation.");
       if (
         !(yield* Effect.tryPromise(() =>
-          changeScore(db, key, score, reason.trim(), skipped.size),
+          changeScore(db, key, score, reason.trim(), settings.skipped),
         ))
       )
         return conflict();

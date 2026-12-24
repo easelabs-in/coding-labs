@@ -90,11 +90,12 @@ CREATE TABLE IF NOT EXISTS exclusions (
   FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id)
 );
 
--- Changed scores that faculty should check after a test was skipped.
+-- Changed scores that faculty should check after a test was skipped or restored.
 CREATE TABLE IF NOT EXISTS score_reviews (
   batch TEXT NOT NULL,
   lab_id TEXT NOT NULL,
   student TEXT NOT NULL REFERENCES user(id),
+  restored INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (batch,lab_id,student),
   FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id)
 );

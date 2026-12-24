@@ -29,8 +29,8 @@ export function countedMarks(
 // Takes batch, lab, batch, lab, batch, lab, student.
 export const resultSettingsSql = `SELECT
   (SELECT rule FROM release_rules WHERE batch=? AND lab_id=?) AS rule,
-  (SELECT json_group_array(test) FROM exclusions WHERE batch=? AND lab_id=?) AS skipped,
-  EXISTS(SELECT 1 FROM score_reviews WHERE batch=? AND lab_id=? AND student=?) AS doubleCheck`;
+  (SELECT json_group_array(test) FROM (SELECT test FROM exclusions WHERE batch=? AND lab_id=? ORDER BY test)) AS skipped,
+  (SELECT restored FROM score_reviews WHERE batch=? AND lab_id=? AND student=?) AS review`;
 
 // Takes student, student, batch.
 export const assignmentListSql = `SELECT l.lab_id AS id, json_extract(l.snapshot,'$.title') AS title, l.deadline, s.state,
@@ -84,10 +84,11 @@ export async function skipTest(
   const [, skipped] = await db.batch([
     db
       .prepare(
-        `INSERT OR IGNORE INTO score_reviews
-        SELECT batch,lab_id,student FROM submissions
+        `INSERT INTO score_reviews
+        SELECT batch,lab_id,student,0 FROM submissions
         WHERE batch=? AND lab_id=? AND override IS NOT NULL
-        AND NOT EXISTS(SELECT 1 FROM exclusions WHERE batch=? AND lab_id=? AND test=?)`,
+        AND NOT EXISTS(SELECT 1 FROM exclusions WHERE batch=? AND lab_id=? AND test=?)
+        ON CONFLICT DO UPDATE SET restored=0`,
       )
       .bind(batch, lab, batch, lab, test),
     db
@@ -99,13 +100,40 @@ export async function skipTest(
   return skipped.meta.changes === 1;
 }
 
+// Counts a skipped test again. Stored grades and changed scores were never
+// rewritten, so removing the row restores them. A test worth marks changes what
+// every changed score is worth, so those are flagged. Repeating does nothing.
+export async function restoreTest(
+  db: D1Database,
+  batch: string,
+  lab: string,
+  test: number,
+  marks: number,
+) {
+  const [, restored] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO score_reviews
+        SELECT batch,lab_id,student,1 FROM submissions
+        WHERE batch=? AND lab_id=? AND override IS NOT NULL AND ?>0
+        AND EXISTS(SELECT 1 FROM exclusions WHERE batch=? AND lab_id=? AND test=?)
+        ON CONFLICT DO UPDATE SET restored=1`,
+      )
+      .bind(batch, lab, marks, batch, lab, test),
+    db
+      .prepare("DELETE FROM exclusions WHERE batch=? AND lab_id=? AND test=?")
+      .bind(batch, lab, test),
+  ]);
+  return restored.meta.changes === 1;
+}
+
 // A flagged score stays editable after release so faculty can check it.
 export async function changeScore(
   db: D1Database,
   key: string[],
   score: number,
   reason: string,
-  skippedCount: number,
+  seenSkips: string,
 ) {
   const [changed] = await db.batch([
     db
@@ -113,10 +141,10 @@ export async function changeScore(
         `UPDATE submissions SET override=?, reason=? WHERE batch=? AND lab_id=? AND student=?
         AND (state='graded' OR (state='released' AND EXISTS(SELECT 1 FROM score_reviews f
           WHERE f.batch=submissions.batch AND f.lab_id=submissions.lab_id AND f.student=submissions.student)))
-        AND (SELECT count(*) FROM exclusions e
-          WHERE e.batch=submissions.batch AND e.lab_id=submissions.lab_id)=?`,
+        AND (SELECT json_group_array(test) FROM (SELECT test FROM exclusions e
+          WHERE e.batch=submissions.batch AND e.lab_id=submissions.lab_id ORDER BY test))=?`,
       )
-      .bind(score, reason, ...key, skippedCount),
+      .bind(score, reason, ...key, seenSkips),
     db
       .prepare(
         "DELETE FROM score_reviews WHERE batch=? AND lab_id=? AND student=? AND changes()=1",

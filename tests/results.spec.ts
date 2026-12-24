@@ -192,6 +192,14 @@ test("a skip before release stays private and every test can be skipped", async 
   await expect(page.getByLabel("New score")).toHaveValue("3");
   expectNoMarks(await student.lab());
 
+  await page.getByRole("button", { name: "Count this test" }).click();
+  await expect(page.getByText("9/10 · 90%")).toBeVisible();
+  await expect(
+    page.getByText("A test counts again", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Skip this test" }).last().click();
+  await expect(page.getByText("3/3 · 100%")).toBeVisible();
+
   await page.getByRole("button", { name: "Skip this test" }).click();
   await expect(
     page.getByText("Every test is skipped", { exact: false }),
@@ -226,6 +234,71 @@ test("a skip before release stays private and every test can be skipped", async 
   await expect(
     page.getByRole("button", { name: "Skip this test" }),
   ).toHaveCount(0);
+});
+
+test("counting a test again restores marks without sharing them early", async () => {
+  const { faculty, student } = await batch("g");
+  const skip = { action: "skip", test: 1 };
+  const restore = { action: "restore", test: 1 };
+  expect(await faculty.post({ action: "publish", deadline: later() })).toBe(
+    200,
+  );
+  expect(await student.post({ action: "submit", source })).toBe(201);
+  await graded(faculty);
+  expect(await faculty.post(restore)).toBe(409);
+
+  // Before sharing, with no changed score.
+  expect(await faculty.post(skip)).toBe(200);
+  expect(await faculty.post(restore)).toBe(200);
+  expect((await faculty.lab()).submission.doubleCheck).toBe(false);
+  expect((await student.lab()).problem.maximum).toBe(10);
+  expectNoMarks(await student.lab());
+
+  // A capped score goes back to what faculty entered.
+  expect(
+    await faculty.post({ action: "override", score: 9, reason: "Nearly." }),
+  ).toBe(200);
+  expect(await faculty.post(skip)).toBe(200);
+  expect((await faculty.lab()).submission.result.score).toBe(3);
+  expect(await faculty.post(restore)).toBe(200);
+  const restored = await faculty.lab();
+  expect(restored.problem.maximum).toBe(10);
+  expect(restored.submission).toMatchObject({
+    doubleCheck: true,
+    restored: true,
+    result: { score: 9, override: 9, original: 3 },
+  });
+  expectNoMarks(await student.lab());
+
+  // Students and another batch cannot undo a skip.
+  expect(await faculty.post(skip)).toBe(200);
+  expect(await student.post(restore)).toBe(403);
+  expect(await (await actor("faculty-f")).post(restore)).toBe(409);
+  expect((await faculty.lab()).problem.maximum).toBe(3);
+
+  // After sharing. Saving a score clears the flag, and counting sets it again.
+  expect(await faculty.post({ action: "release" })).toBe(200);
+  expect(
+    await faculty.post({ action: "override", score: 2, reason: "Checked." }),
+  ).toBe(200);
+  expect((await faculty.lab()).submission.doubleCheck).toBe(false);
+  expect(await faculty.post(restore)).toBe(200);
+  const seen = await student.lab();
+  expect(seen.problem.maximum).toBe(10);
+  expect(seen.problem.tests[1].skipped).toBe(false);
+  expect(seen.submission.result).toMatchObject({ score: 2, override: 2 });
+  expect(seen.submission.doubleCheck).toBeUndefined();
+  expect((await faculty.lab()).submission).toMatchObject({
+    doubleCheck: true,
+    canChange: true,
+  });
+
+  // A second undo does nothing, including to a cleared flag.
+  expect(
+    await faculty.post({ action: "override", score: 2, reason: "Still 2." }),
+  ).toBe(200);
+  expect(await faculty.post(restore)).toBe(409);
+  expect((await faculty.lab()).submission.doubleCheck).toBe(false);
 });
 
 // An in-memory database, so the grading limit can change without touching

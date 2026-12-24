@@ -1,4 +1,4 @@
-import { Megaphone, Pencil, SkipForward } from "lucide-react";
+import { Megaphone, Pencil, SkipForward, Undo2 } from "lucide-react";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 
@@ -22,6 +22,7 @@ export type Submitted = {
   review: "service" | "unsupported" | null;
   // Sent to faculty only.
   doubleCheck?: boolean;
+  restored?: boolean;
   canShare?: boolean;
   canChange?: boolean;
   result: null | {
@@ -53,18 +54,28 @@ export function SkipTest({
   faculty,
   disabled,
   skip,
+  restore,
 }: {
   skipped: boolean;
   faculty: boolean;
   disabled: boolean;
   skip: null | (() => void);
+  restore: () => void;
 }) {
   if (skipped)
     return (
-      <span className="skipped">
-        <strong>Skipped</strong>
-        {!faculty && " This test had a problem, so it doesn't count."}
-      </span>
+      <>
+        <span className="skipped">
+          <strong>Skipped</strong>
+          {!faculty && " This test had a problem, so it doesn't count."}
+        </span>
+        {faculty && (
+          <Button disabled={disabled} onClick={restore}>
+            <Undo2 aria-hidden="true" />
+            Count this test
+          </Button>
+        )}
+      </>
     );
   if (!faculty || !skip) return null;
   return (
@@ -73,7 +84,7 @@ export function SkipTest({
       onClick={() => {
         if (
           window.confirm(
-            "Skip this test for everyone? Its marks stop counting. You can't undo this.",
+            "Skip this test for everyone? Its marks stop counting. You can count it again later.",
           )
         )
           skip();
@@ -104,7 +115,7 @@ export function Result({
   busy: boolean;
   send: (body: Record<string, unknown>) => void;
 }) {
-  const { result, state, doubleCheck } = submission;
+  const { result, state, doubleCheck, restored } = submission;
   if (!result)
     return state === "graded" && !faculty ? <p>{statusLabel.soon}</p> : null;
   const { score, original, override, reason } = result;
@@ -136,7 +147,9 @@ export function Result({
           <strong>Double-check.</strong>{" "}
           {capped
             ? `Your score of ${override} is now capped at ${maximum} because a test was skipped.`
-            : "A test was skipped after you changed this score."}
+            : restored
+              ? "A test counts again after you changed this score."
+              : "A test was skipped after you changed this score."}
         </p>
       )}
       {faculty && (

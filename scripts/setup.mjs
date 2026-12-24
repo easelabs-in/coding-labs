@@ -39,7 +39,7 @@ function apply(binding, file) {
 }
 // Test-only batches, so result tests never share an assignment.
 function otherBatches(hash) {
-  return ["b", "c", "d", "e", "f"]
+  return ["b", "c", "d", "e", "f", "g"]
     .flatMap((batch) =>
       ["student", "faculty"].map((role) => {
         const id = `${role}-${batch}`;
