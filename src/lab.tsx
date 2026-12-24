@@ -1,6 +1,7 @@
 import {
   Send,
-  RotateCcw,
+  Clock,
+  CircleAlert,
   Megaphone,
   Save,
   CircleCheck,
@@ -14,6 +15,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { Practice } from "./practice";
+import { GradingStatus } from "./grading-status";
 
 type Lab = {
   id: string;
@@ -43,6 +45,7 @@ type Lab = {
     source: string;
     received: number;
     state: string;
+    review: "service" | "unsupported" | null;
     result: null | {
       score: number;
       original: number;
@@ -272,23 +275,13 @@ function Assignment({
                       code={submission.source}
                       sample={problem.tests[0].input!}
                     />
-                    {["queued", "paused"].includes(submission.state) && (
-                      <>
-                        <p>Grading paused. Your submission is safe.</p>
-                        {faculty && (
-                          <Button
-                            disabled={busy}
-                            onClick={() => send({ action: "retry" })}
-                          >
-                            <RotateCcw aria-hidden="true" />
-                            Retry grading
-                          </Button>
-                        )}
-                      </>
-                    )}
-                    {submission.state === "unsupported" && (
-                      <p>No simulated result for this program. Ungraded.</p>
-                    )}
+                    <GradingStatus
+                      state={submission.state}
+                      review={submission.review}
+                      faculty={faculty}
+                      busy={busy}
+                      retry={() => send({ action: "retry" })}
+                    />
                     {submission.state === "graded" && !faculty && (
                       <p>Waiting for faculty to release results.</p>
                     )}
@@ -380,16 +373,18 @@ function AssignmentStatus({
     state === "released"
       ? ([CircleCheck, "Result released"] as const)
       : state === "paused"
-        ? ([CirclePause, "Grading paused"] as const)
-        : state === "graded"
-          ? ([FileCheck, "Ready to release"] as const)
-          : state === "unsupported"
-            ? ([CirclePause, "Needs review"] as const)
-            : state
-              ? ([FileCheck, "Submitted"] as const)
-              : deadline <= Date.now()
-                ? ([Lock, "Closed"] as const)
-                : ([Pencil, "Open"] as const);
+        ? ([CirclePause, "On hold"] as const)
+        : state === "queued"
+          ? ([Clock, "In line"] as const)
+          : state === "graded"
+            ? ([FileCheck, "Ready to release"] as const)
+            : state === "unsupported"
+              ? ([CircleAlert, "Needs a look"] as const)
+              : state
+                ? ([FileCheck, "Submitted"] as const)
+                : deadline <= Date.now()
+                  ? ([Lock, "Closed"] as const)
+                  : ([Pencil, "Open"] as const);
   return (
     <small>
       <Icon aria-hidden="true" />
