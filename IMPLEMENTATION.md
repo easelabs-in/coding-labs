@@ -24,7 +24,7 @@ Build one Python assignment from publication to grading. Prove two colleges can 
 - [ ] Auto-submit the latest server draft at the deadline. Test simultaneous manual submission. Record zero for students who never started.
 - [ ] Support reopening with a reason, personal deadlines and late enrollment.
 - [ ] Connect managed grading. Pause at quota. Retry service failures three times, then flag for review.
-- [ ] Test result release rules and faulty test exclusions. Reduce the maximum, cap overrides and flag them for review.
+- [x] Test result release rules and faulty test exclusions. Reduce the maximum, cap overrides and flag them for review.
 
 ## 4. Run a college
 
