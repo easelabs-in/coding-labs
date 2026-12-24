@@ -25,7 +25,7 @@ Run commands from the repository root. Start with `node scripts/user-tester.mjs 
 2. `open <who> <url>` gives each name its own browser. Use one name per person, such as `student`, `student-phone` or `faculty`.
 3. `look` shows the screen as text with `[ref=...]` handles. Act on a handle, then read the new screen it prints. Handles change, so always use the latest ones.
 4. Pop-ups are cancelled unless you run `dialog <who> accept` just before the click. Check that the pop-up was answered as you meant.
-5. Take a `shot` for every problem and for each finished journey. Open it with Read, because layout, contrast and cut-off text do not show in `look`.
+5. Take a `shot` for every problem and for each finished journey. The person's name is added to the file name for you. Open it with Read, because layout, contrast and cut-off text do not show in `look`.
 6. Always run `stop` at the end, even if you were blocked.
 
 Work one step at a time. Look, decide what this person would do next, then act. Do not write a script that clicks through everything.
