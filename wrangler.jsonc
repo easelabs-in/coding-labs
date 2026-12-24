@@ -1,5 +1,5 @@
 {
-  "name": "coding-labs-local",
+  "name": "dojo-local",
   "main": "worker/index.ts",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat"],

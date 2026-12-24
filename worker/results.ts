@@ -30,14 +30,14 @@ export function countedMarks(
 export const resultSettingsSql = `SELECT
   (SELECT rule FROM release_rules WHERE batch=? AND lab_id=?) AS rule,
   (SELECT json_group_array(test) FROM exclusions WHERE batch=? AND lab_id=?) AS skipped,
-  EXISTS(SELECT 1 FROM score_reviews WHERE batch=? AND lab_id=? AND student=?) AS review`;
+  EXISTS(SELECT 1 FROM score_reviews WHERE batch=? AND lab_id=? AND student=?) AS doubleCheck`;
 
 // Takes student, student, batch.
 export const assignmentListSql = `SELECT l.lab_id AS id, json_extract(l.snapshot,'$.title') AS title, l.deadline, s.state,
   COALESCE(r.rule,'manual') AS rule,
   (SELECT count(*) FROM exclusions e WHERE e.batch=l.batch AND e.lab_id=l.lab_id)
     = json_array_length(l.snapshot,'$.tests') AS allSkipped,
-  EXISTS(SELECT 1 FROM score_reviews f WHERE f.batch=l.batch AND f.lab_id=l.lab_id AND f.student=?) AS review
+  EXISTS(SELECT 1 FROM score_reviews f WHERE f.batch=l.batch AND f.lab_id=l.lab_id AND f.student=?) AS doubleCheck
   FROM labs l
   LEFT JOIN submissions s ON s.batch=l.batch AND s.lab_id=l.lab_id AND s.student=?
   LEFT JOIN release_rules r ON r.batch=l.batch AND r.lab_id=l.lab_id
@@ -50,16 +50,16 @@ export type AssignmentRow = {
   state: string | null;
   rule: ReleaseRule;
   allSkipped: number;
-  review: number;
+  doubleCheck: number;
 };
 
 export const listedAssignment = (
-  { rule, allSkipped, review, state, ...item }: AssignmentRow,
+  { rule, allSkipped, doubleCheck, state, ...item }: AssignmentRow,
   faculty: boolean,
 ) => ({
   ...item,
   state: state && isReleased(state, rule, item.deadline) ? "released" : state,
-  review: faculty && Boolean(allSkipped || review),
+  doubleCheck: faculty && Boolean(allSkipped || doubleCheck),
 });
 
 // Runs straight after the lab insert, in the same transaction.

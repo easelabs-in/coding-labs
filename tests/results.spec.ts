@@ -1,4 +1,9 @@
 import { test, expect, request, type Page } from "@playwright/test";
+import { Effect } from "effect";
+import { readFileSync } from "node:fs";
+import { getPlatformProxy } from "wrangler";
+import { gradePending } from "../worker/grading";
+import { labRequest } from "../worker/lab";
 
 // Each batch belongs to one test, so tests can run in parallel.
 const site = "http://north.localhost:8789";
@@ -29,15 +34,25 @@ async function batch(name: string) {
   };
 }
 
+// Grading runs in the background after a submission or a lab load.
+async function graded(faculty: Awaited<ReturnType<typeof actor>>) {
+  await expect
+    .poll(async () => (await faculty.lab()).submission.result, {
+      timeout: 10000,
+    })
+    .not.toBeNull();
+}
+
 // Before release the student API carries no marks, verdicts or review flags.
 function expectNoMarks(lab: any) {
   expect(lab.submission.result).toBeNull();
   expect(lab.submission.state).not.toBe("released");
   expect(lab.assignments[0].state).not.toBe("released");
-  expect(lab.assignments[0].review).toBe(false);
+  expect(lab.assignments[0].doubleCheck).toBe(false);
   expect(Object.keys(lab.submission).sort()).toEqual([
     "received",
     "result",
+    "review",
     "source",
     "state",
   ]);
@@ -58,7 +73,7 @@ test("manual and after-deadline rules share marks only after their trigger", asy
   ).toBe(200);
   expect(await student.post({ action: "submit", source })).toBe(201);
   expectNoMarks(await student.lab());
-  expect(await faculty.post({ action: "retry" })).toBe(200);
+  await graded(faculty);
   expectNoMarks(await student.lab());
   expect(await faculty.post({ action: "release" })).toBe(409);
   expectNoMarks(await student.lab());
@@ -86,7 +101,7 @@ test("manual and after-deadline rules share marks only after their trigger", asy
   );
   expect((await manual.faculty.lab()).release).toBe("manual");
   expect(await manual.student.post({ action: "submit", source })).toBe(201);
-  expect(await manual.faculty.post({ action: "retry" })).toBe(200);
+  await graded(manual.faculty);
   await new Promise((done) => setTimeout(done, soon - Date.now() + 500));
   expectNoMarks(await manual.student.lab());
   expect(await manual.faculty.post({ action: "release" })).toBe(200);
@@ -103,8 +118,7 @@ test("right away shares after grading; skipped tests cap changed scores", async 
     }),
   ).toBe(200);
   expect(await student.post({ action: "submit", source })).toBe(201);
-  expectNoMarks(await student.lab());
-  expect(await faculty.post({ action: "retry" })).toBe(200);
+  await graded(faculty);
   expect((await student.lab()).submission.result.score).toBe(3);
   expect(
     await faculty.post({ action: "override", score: 8, reason: "Good idea." }),
@@ -136,18 +150,21 @@ test("right away shares after grading; skipped tests cap changed scores", async 
     override: 8,
     reason: "Good idea.",
   });
-  expect(seen.submission.review).toBeUndefined();
+  expect(seen.submission.doubleCheck).toBeUndefined();
 
   const flagged = await faculty.lab();
-  expect(flagged.submission).toMatchObject({ review: true, canChange: true });
-  expect(flagged.assignments[0].review).toBe(true);
+  expect(flagged.submission).toMatchObject({
+    doubleCheck: true,
+    canChange: true,
+  });
+  expect(flagged.assignments[0].doubleCheck).toBe(true);
   expect(
     await faculty.post({ action: "override", score: 4, reason: "Too high." }),
   ).toBe(400);
   expect(
     await faculty.post({ action: "override", score: 2, reason: "Checked." }),
   ).toBe(200);
-  expect((await faculty.lab()).submission.review).toBe(false);
+  expect((await faculty.lab()).submission.doubleCheck).toBe(false);
   expect((await student.lab()).submission.result.score).toBe(2);
 });
 
@@ -159,7 +176,7 @@ test("a skip before release stays private and every test can be skipped", async 
     200,
   );
   expect(await student.post({ action: "submit", source })).toBe(201);
-  expect(await faculty.post({ action: "retry" })).toBe(200);
+  await graded(faculty);
   expect(
     await faculty.post({ action: "override", score: 9, reason: "Nearly." }),
   ).toBe(200);
@@ -172,6 +189,7 @@ test("a skip before release stays private and every test can be skipped", async 
     page.getByText("Your score of 9 is now capped at 3", { exact: false }),
   ).toBeVisible();
   await expect(page.getByText("3/3 · 100%")).toBeVisible();
+  await expect(page.getByLabel("New score")).toHaveValue("3");
   expectNoMarks(await student.lab());
 
   await page.getByRole("button", { name: "Skip this test" }).click();
@@ -208,6 +226,92 @@ test("a skip before release stays private and every test can be skipped", async 
   await expect(
     page.getByRole("button", { name: "Skip this test" }),
   ).toHaveCount(0);
+});
+
+// An in-memory database, so the grading limit can change without touching
+// other tests.
+test("held or ungraded work shows no marks, and late grading still shares", async () => {
+  const platform = await getPlatformProxy<{ ACME: D1Database }>({
+    persist: false,
+  });
+  const db = platform.env.ACME;
+  const run = (sql: string, ...args: unknown[]) =>
+    db
+      .prepare(sql)
+      .bind(...args)
+      .run();
+  const schema = readFileSync("db/college.sql", "utf8")
+    .replace(/^--.*$/gm, "")
+    .split(";")
+    .filter((statement) => statement.trim());
+  for (const statement of schema) await db.prepare(statement).run();
+  for (const role of ["student", "faculty"]) {
+    await run(
+      "INSERT INTO user (id,name,email,emailVerified,createdAt,updatedAt) VALUES (?,?,?,1,0,0)",
+      role,
+      role,
+      role + "@example.test",
+    );
+    await run("INSERT INTO members VALUES (?, 'Batch A', ?)", role, role);
+  }
+  const snapshot = JSON.stringify({
+    tests: [{ input: "abc", expected: "cba\n", marks: 3, hidden: false }],
+  });
+  // Both deadlines have passed, so grading here is always late.
+  for (const [id, rule] of [
+    ["now", "immediate"],
+    ["late", "deadline"],
+  ]) {
+    await run("INSERT INTO labs VALUES ('Batch A',?,1,?)", id, snapshot);
+    await run("INSERT INTO release_rules VALUES ('Batch A',?,?)", id, rule);
+    await run(
+      "INSERT INTO submissions(batch,lab_id,student,source,received,state) VALUES ('Batch A',?,'student',?,0,'queued')",
+      id,
+      "print(input()[::-1])",
+    );
+  }
+  const view = async (id: string, user = "student") => {
+    const pending: Promise<unknown>[] = [];
+    const response = await Effect.runPromise(
+      labRequest(
+        db,
+        user,
+        new Request("http://college.test/api/lab?id=" + id),
+        (task) => pending.push(task),
+      ),
+    );
+    await Promise.all(pending);
+    return (await response.json()) as any;
+  };
+  const expectUnmarked = async (id: string, state: string) => {
+    for (const user of ["student", "faculty"]) {
+      const lab = await view(id, user);
+      expect(lab.submission.state).toBe(state);
+      expect(lab.submission.result).toBeNull();
+    }
+  };
+
+  await run("UPDATE grading_limit SET monthly=0");
+  await gradePending(db);
+  for (const id of ["now", "late"]) await expectUnmarked(id, "paused");
+
+  // A program the provider cannot grade needs a look and never scores zero.
+  await run("UPDATE grading_limit SET monthly=1000");
+  await run("UPDATE submissions SET source='unknown'");
+  await gradePending(db);
+  for (const id of ["now", "late"]) await expectUnmarked(id, "unsupported");
+
+  await run(
+    "UPDATE submissions SET source='print(input()[::-1])', state='queued'",
+  );
+  await run("UPDATE grading_jobs SET attempts=0, cause=NULL");
+  await gradePending(db);
+  for (const id of ["now", "late"]) {
+    const lab = await view(id);
+    expect(lab.submission.state).toBe("released");
+    expect(lab.submission.result.score).toBe(3);
+  }
+  await platform.dispose();
 });
 
 async function signIn(page: Page, name: string) {

@@ -18,8 +18,10 @@ export type Submitted = {
   source: string;
   received: number;
   state: string;
+  // Why grading needs a look.
+  review: "service" | "unsupported" | null;
   // Sent to faculty only.
-  review?: boolean;
+  doubleCheck?: boolean;
   canShare?: boolean;
   canChange?: boolean;
   result: null | {
@@ -102,7 +104,7 @@ export function Result({
   busy: boolean;
   send: (body: Record<string, unknown>) => void;
 }) {
-  const { result, state, review } = submission;
+  const { result, state, doubleCheck } = submission;
   if (!result)
     return state === "graded" && !faculty ? <p>{statusLabel.soon}</p> : null;
   const { score, original, override, reason } = result;
@@ -129,7 +131,7 @@ export function Result({
           )}
         </p>
       )}
-      {review && (
+      {doubleCheck && (
         <p className="review">
           <strong>Double-check.</strong>{" "}
           {capped
@@ -163,8 +165,10 @@ export function Result({
               <label>
                 New score
                 <Input
+                  key={maximum}
                   name="score"
                   type="number"
+                  defaultValue={capped ? String(maximum) : undefined}
                   min="0"
                   max={maximum}
                   required

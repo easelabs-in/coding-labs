@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { gradePending, requeue } from "./grading";
 import {
   assignmentListSql,
   changeScore,
@@ -32,27 +33,8 @@ type Submission = {
   override: number | null;
   reason: string | null;
   verdicts: string | null;
+  review: "service" | "unsupported" | null;
 };
-
-// Recorded stdout from the demo programs. Never execute submitted code in the Worker.
-function simulate(source: string, lab: Lab) {
-  const recordings = new Map([
-    ["print(input()[::-1].lower())", ["cba\n", "sbal\n"]],
-    ["print(input()[::-1])", ["cba\n", "sbaL\n"]],
-    ["print(input()[::-1], end='')", ["cba", "sbaL"]],
-    ["print(int(input()) ** 2)", ["16\n", "49\n"]],
-    ["print(len(input().split()))", ["2\n", "3\n"]],
-    ["print(input())", ["abc\n", "Labs\n"]],
-  ]);
-  const outputs = recordings.get(source.trim());
-  if (!outputs) return null;
-  const verdicts = lab.tests.map((test, i) => test.expected === outputs[i]);
-  const score = lab.tests.reduce(
-    (sum, t, i) => sum + (verdicts[i] ? t.marks : 0),
-    0,
-  );
-  return { verdicts, score };
-}
 
 const error = (message: string, status = 400) =>
   Response.json({ error: message }, { status });
@@ -87,6 +69,14 @@ export function labRequest(
     if (!member) return error("No batch access", 403);
     const { batch, role } = member;
     const faculty = role === "faculty";
+    const grade = () =>
+      background(
+        gradePending(db).catch((cause) =>
+          console.error("Grading stopped", cause),
+        ),
+      );
+    // Page loads and polling resume queued, paused and abandoned grading.
+    if (request.method === "GET") grade();
     const id = new URL(request.url).searchParams.get("id") ?? "reverse";
     const row = yield* first<{ deadline: number; snapshot: string }>(
       "SELECT deadline,snapshot FROM labs WHERE batch=? AND lab_id=?",
@@ -105,13 +95,15 @@ export function labRequest(
     if (!student) return error("No student enrolled", 404);
     const key = [batch, id, student];
     const submission = yield* first<Submission>(
-      "SELECT source, received, state, score, override, reason, verdicts FROM submissions WHERE batch=? AND lab_id=? AND student=?",
+      `SELECT source, received, state, score, override, reason, verdicts,
+      (SELECT cause FROM grading_jobs j WHERE j.batch=s.batch AND j.lab_id=s.lab_id AND j.student=s.student) AS review
+      FROM submissions s WHERE batch=? AND lab_id=? AND student=?`,
       ...key,
     );
     const settings = (yield* first<{
       rule: ReleaseRule | null;
       skipped: string;
-      review: number;
+      doubleCheck: number;
     }>(resultSettingsSql, batch, id, batch, id, ...key))!;
     const rule = settings.rule ?? "manual";
     const skipped = new Set<number>(JSON.parse(settings.skipped));
@@ -159,11 +151,12 @@ export function labRequest(
           source: submission.source,
           received: submission.received,
           state: released ? "released" : submission.state,
+          review: submission.review,
           ...(faculty && {
-            review: Boolean(settings.review),
+            doubleCheck: Boolean(settings.doubleCheck),
             canShare: submission.state === "graded" && rule === "manual",
             canChange:
-              submission.state === "graded" || Boolean(settings.review),
+              submission.state === "graded" || Boolean(settings.doubleCheck),
           }),
           result: verdicts && {
             original: submission.score!,
@@ -224,15 +217,7 @@ export function labRequest(
         id,
       );
       if (!saved) return conflict();
-      // Simulate the provider being offline on the first attempt.
-      background(
-        Effect.runPromise(
-          change(
-            "UPDATE submissions SET state='paused' WHERE batch=? AND lab_id=? AND student=? AND state='queued'",
-            ...key,
-          ),
-        ),
-      );
+      grade();
       return Response.json({ received: true }, { status: 201 });
     }
     if (!faculty) return error("Faculty only", 403);
@@ -252,17 +237,9 @@ export function labRequest(
     }
     if (!submission) return conflict();
     if (action === "retry") {
-      const grade = simulate(submission.source, lab);
-      if (
-        !(yield* change(
-          `UPDATE submissions SET state=?,score=?,verdicts=? WHERE batch=? AND lab_id=? AND student=? AND state IN ('paused','queued')`,
-          grade ? "graded" : "unsupported",
-          grade?.score ?? null,
-          grade ? JSON.stringify(grade.verdicts) : null,
-          ...key,
-        ))
-      )
+      if (!(yield* Effect.tryPromise(() => requeue(db, batch, id, student))))
         return conflict();
+      grade();
     } else if (action === "override") {
       if (
         typeof score !== "number" ||

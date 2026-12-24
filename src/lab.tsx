@@ -1,6 +1,7 @@
 import {
   Send,
-  RotateCcw,
+  Clock,
+  CircleAlert,
   CircleCheck,
   CirclePause,
   FileCheck,
@@ -22,6 +23,7 @@ import {
   type ReleaseRule,
   type Submitted,
 } from "./results";
+import { GradingStatus } from "./grading-status";
 
 type Lab = {
   id: string;
@@ -30,7 +32,7 @@ type Lab = {
     title: string;
     deadline: number;
     state: string | null;
-    review: boolean;
+    doubleCheck: boolean;
   }[];
   role: "student" | "faculty";
   user: string;
@@ -292,23 +294,13 @@ function Assignment({
                       code={submission.source}
                       sample={problem.tests[0].input!}
                     />
-                    {["queued", "paused"].includes(submission.state) && (
-                      <>
-                        <p>Grading paused. Your submission is safe.</p>
-                        {faculty && (
-                          <Button
-                            disabled={busy}
-                            onClick={() => send({ action: "retry" })}
-                          >
-                            <RotateCcw aria-hidden="true" />
-                            Retry grading
-                          </Button>
-                        )}
-                      </>
-                    )}
-                    {submission.state === "unsupported" && (
-                      <p>No simulated result for this program. Ungraded.</p>
-                    )}
+                    <GradingStatus
+                      state={submission.state}
+                      review={submission.review}
+                      faculty={faculty}
+                      busy={busy}
+                      retry={() => send({ action: "retry" })}
+                    />
                     <Result
                       submission={submission}
                       problem={problem}
@@ -332,32 +324,34 @@ function Assignment({
 function AssignmentStatus({
   state,
   deadline,
-  review,
+  doubleCheck,
   faculty,
 }: {
   state: string | null;
   deadline: number;
-  review: boolean;
+  doubleCheck: boolean;
   faculty: boolean;
 }) {
-  const [Icon, label] = review
+  const [Icon, label] = doubleCheck
     ? ([TriangleAlert, "Double-check"] as const)
     : state === "released"
       ? ([CircleCheck, statusLabel.released] as const)
       : state === "paused"
-        ? ([CirclePause, "Grading paused"] as const)
-        : state === "graded"
-          ? ([
-              FileCheck,
-              faculty ? statusLabel.ready : statusLabel.soon,
-            ] as const)
-          : state === "unsupported"
-            ? ([CirclePause, "Needs review"] as const)
-            : state
-              ? ([FileCheck, "Submitted"] as const)
-              : deadline <= Date.now()
-                ? ([Lock, "Closed"] as const)
-                : ([Pencil, "Open"] as const);
+        ? ([CirclePause, "On hold"] as const)
+        : state === "queued"
+          ? ([Clock, "In line"] as const)
+          : state === "graded"
+            ? ([
+                FileCheck,
+                faculty ? statusLabel.ready : statusLabel.soon,
+              ] as const)
+            : state === "unsupported"
+              ? ([CircleAlert, "Needs a look"] as const)
+              : state
+                ? ([FileCheck, "Submitted"] as const)
+                : deadline <= Date.now()
+                  ? ([Lock, "Closed"] as const)
+                  : ([Pencil, "Open"] as const);
   return (
     <small>
       <Icon aria-hidden="true" />
