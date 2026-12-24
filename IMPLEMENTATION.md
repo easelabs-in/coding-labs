@@ -11,12 +11,12 @@ Build one Python assignment from publication to grading. Prove two colleges can 
 
 ## 2. Ship the first demo
 
-- [ ] Let faculty publish one assignment to a batch with a deadline. Freeze problems, tests and marks.
-- [ ] Run Python in the browser with samples and interactive input. Save drafts and restore after refresh.
-- [ ] Accept one final submission. Confirm storage before grading. Reject duplicates.
-- [ ] Simulate grading with exact output matching and weighted tests. Hide private test data. Retry an outage without awarding zero.
-- [ ] Let faculty override 3/10 to 5/10 with a required explanation. Publish the result. Verify the student sees 50%.
-- [ ] Run the walkthrough in CI. Document one local startup command and one reset command. Require no paid credentials.
+- [x] Let faculty publish one assignment to a batch with a deadline. Freeze problems, tests and marks.
+- [x] Run Python in the browser with samples and interactive input. Save drafts and restore after refresh.
+- [x] Accept one final submission. Confirm storage before grading. Reject duplicates.
+- [x] Simulate grading with exact output matching and weighted tests. Hide private test data. Retry an outage without awarding zero.
+- [x] Let faculty override 3/10 to 5/10 with a required explanation. Publish the result. Verify the student sees 50%.
+- [x] Add the walkthrough to pull request CI. Document one local startup command and one reset command. Require no paid credentials.
 
 ## 3. Make submissions reliable
 

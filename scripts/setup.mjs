@@ -1,7 +1,13 @@
 import { hashPassword } from "better-auth/crypto";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  rmSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 
 if (!existsSync(".dev.vars"))
   writeFileSync(
@@ -10,10 +16,24 @@ if (!existsSync(".dev.vars"))
     { mode: 0o600 },
   );
 mkdirSync(".wrangler", { recursive: true });
+const testing = process.argv.includes("--test");
+const reset = process.argv.includes("--reset");
+const state = testing ? ".wrangler/test" : ".wrangler/state";
+if (testing || reset) rmSync(state, { recursive: true, force: true });
 function apply(binding, file) {
   execFileSync(
     "wrangler",
-    ["d1", "execute", binding, "--local", "--json", "--file", file],
+    [
+      "d1",
+      "execute",
+      binding,
+      "--local",
+      "--persist-to",
+      state,
+      "--json",
+      "--file",
+      file,
+    ],
     { stdio: ["ignore", "ignore", "inherit"] },
   );
 }
@@ -24,12 +44,17 @@ for (const name of ["North", "South"]) {
   writeFileSync(
     file,
     readFileSync("db/college.sql", "utf8") +
-      `
+      ["student", "faculty"]
+        .map(
+          (role) => `
     INSERT OR IGNORE INTO user (id,name,email,emailVerified,createdAt,updatedAt)
-    VALUES ('student','${name} Student','student@example.test',1,unixepoch()*1000,unixepoch()*1000);
+    VALUES ('${role}','${name} ${role === "student" ? "Student" : "Faculty"}','${role}@example.test',1,unixepoch()*1000,unixepoch()*1000);
     INSERT OR IGNORE INTO account (id,accountId,providerId,userId,password,createdAt,updatedAt)
-    VALUES ('student','student','credential','student','${hash}',unixepoch()*1000,unixepoch()*1000);
+    VALUES ('${role}','${role}','credential','${role}','${hash}',unixepoch()*1000,unixepoch()*1000);
+    INSERT OR IGNORE INTO members VALUES ('${role}', 'Batch A', '${role}');
   `,
+        )
+        .join(""),
   );
   apply(name.toUpperCase(), file);
 }

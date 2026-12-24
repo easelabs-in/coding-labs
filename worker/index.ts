@@ -1,3 +1,4 @@
+import { labRequest } from "./lab";
 import { Hono } from "hono";
 import { betterAuth } from "better-auth";
 import { Effect } from "effect";
@@ -29,7 +30,19 @@ app.all("*", async (c) => {
   const url = new URL(c.req.url);
   const college = await Effect.runPromise(resolveCollege(c.env, url.hostname));
   if (!college) return c.text("Unknown college", 404);
-  if (!url.pathname.startsWith("/api/")) return c.env.ASSETS.fetch(c.req.raw);
+  if (!url.pathname.startsWith("/api/")) {
+    const asset = await c.env.ASSETS.fetch(c.req.raw);
+    const response = new Response(asset.body, asset);
+    response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+    response.headers.set("Cross-Origin-Embedder-Policy", "require-corp");
+    if (url.pathname === "/practice.js") {
+      response.headers.set(
+        "Content-Security-Policy",
+        `default-src 'none'; script-src 'wasm-unsafe-eval' 'unsafe-eval' ${url.origin}/python/; connect-src ${url.origin}/python/`,
+      );
+    }
+    return response;
+  }
   if (!c.env.BETTER_AUTH_SECRET) return c.text("Sign-in unavailable", 503);
   const auth = betterAuth({
     baseURL: url.origin,
@@ -39,9 +52,15 @@ app.all("*", async (c) => {
   });
   c.header("Cache-Control", "no-store");
   if (url.pathname === "/api/college") return c.json({ name: college.name });
-  if (url.pathname === "/api/me") {
+  if (url.pathname === "/api/me" || url.pathname === "/api/lab") {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return c.json({ error: "Sign in required" }, 401);
+    if (url.pathname === "/api/lab")
+      return Effect.runPromise(
+        labRequest(college.database, session.user.id, c.req.raw, (task) =>
+          c.executionCtx.waitUntil(task),
+        ),
+      );
     return c.json({ name: session.user.name });
   }
   if (url.pathname.startsWith("/api/auth/")) return auth.handler(c.req.raw);

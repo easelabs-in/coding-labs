@@ -11,3 +11,29 @@ create index if not exists "session_userId_idx" on "session" ("userId");
 create index if not exists "account_userId_idx" on "account" ("userId");
 
 create index if not exists "verification_identifier_idx" on "verification" ("identifier");
+
+CREATE TABLE IF NOT EXISTS members (
+  user_id TEXT PRIMARY KEY REFERENCES user(id),
+  batch TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('faculty','student'))
+);
+
+CREATE TABLE IF NOT EXISTS labs (
+  batch TEXT PRIMARY KEY,
+  deadline INTEGER NOT NULL,
+  snapshot TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS submissions (
+  batch TEXT REFERENCES labs(batch),
+  student TEXT REFERENCES user(id),
+  source TEXT NOT NULL,
+  received INTEGER NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('queued','paused','unsupported','graded','released')),
+  score INTEGER,
+  verdicts TEXT,
+  override INTEGER,
+  reason TEXT,
+  PRIMARY KEY (batch,student),
+  CHECK (override IS NULL OR length(trim(reason)) > 0)
+);
