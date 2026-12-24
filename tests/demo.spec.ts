@@ -30,7 +30,9 @@ test("ACME opens with three independent assignments", async ({ page }) => {
   await expect(mark).toHaveCSS("filter", "invert(1)");
   await page.getByRole("textbox", { name: "Python" }).fill("print(123)");
   await nav.getByText("Square an integer").click();
-  await expect(page.getByText(/Your submission is safe/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    "Needs a look. Not graded yet. This is on us, not you.",
+  );
   await nav.getByText("Count words").click();
   await expect(page.getByText("10/10 · 100%")).toBeVisible();
   await page.reload();
@@ -51,13 +53,27 @@ test("faculty can switch assignments from the sidebar", async ({ page }) => {
   const sidebar = page.getByRole("navigation", { name: "Assignments" });
   await expect(sidebar.getByRole("button")).toHaveCount(3);
   await sidebar
-    .getByRole("button", { name: /Square an integer.*Grading paused/ })
+    .getByRole("button", { name: /Square an integer.*Needs a look/ })
     .click();
-  await expect(
-    page.getByRole("button", { name: "Retry grading" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await sidebar
     .getByRole("button", { name: /Count words.*Result released/ })
     .click();
   await expect(page.getByText("10/10 · 100%")).toBeVisible();
+});
+
+test("faculty can retry the flagged demo submission", async ({ page }) => {
+  await page.goto("http://acme.localhost:8789");
+  await page.getByLabel("Email").fill("faculty@example.test");
+  await page.getByLabel("Password").fill("acme-demo-2026");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: /Square an integer/ }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Needs a look. Grading failed after 3 retries.",
+  );
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("10/10 · 100%")).toBeVisible({ timeout: 10000 });
+  await expect(
+    page.getByRole("button", { name: /Square an integer.*Ready to release/ }),
+  ).toBeVisible();
 });

@@ -22,7 +22,7 @@ async function post(page: Page, body: Record<string, unknown>) {
     body,
   );
 }
-test("publish, practice, submit once, recover grading and release feedback", async ({
+test("publish, practice, submit once, grade and release feedback", async ({
   page,
   browser,
 }) => {
@@ -69,11 +69,7 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   });
   expect(await post(page, { action: "submit", source: "different" })).toBe(409);
   await faculty.reload();
-  await expect(
-    faculty.getByText("Grading paused.", { exact: false }),
-  ).toBeVisible();
-  await faculty.getByText("Retry grading").click();
-  await expect(faculty.getByText("3/10 · 30%")).toBeVisible();
+  await expect(faculty.getByText("3/10 · 30%")).toBeVisible({ timeout: 10000 });
   expect((await state()).submission.result).toBeNull();
   expect(
     await post(faculty, { action: "override", score: 5, reason: " " }),
@@ -112,8 +108,11 @@ test("South starts empty and missing newlines fail exact matching", async ({
     [1, 2].map(() => post(page, { action: "submit", source })),
   );
   expect(results.sort()).toEqual([201, 409]);
-  expect(await post(faculty, { action: "retry" })).toBe(200);
-  const lab = await (await faculty.request.get(south + "/api/lab")).json();
+  expect(await post(faculty, { action: "retry" })).toBe(409);
+  const read = async () =>
+    await (await faculty.request.get(south + "/api/lab")).json();
+  await expect.poll(async () => (await read()).submission.state).toBe("graded");
+  const lab = await read();
   expect(lab.submission.result.score).toBe(0);
   expect(lab.submission.result.verdicts).toEqual([false, false]);
   await faculty.close();
