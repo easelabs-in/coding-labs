@@ -25,7 +25,7 @@ Build one Python assignment from publication to grading. Prove two colleges can 
 - [ ] Support reopening with a reason, personal deadlines and late enrollment.
 - [x] Grade in the background behind a provider interface. Pause at the monthly college limit. Retry service failures three times, then flag for review.
 - [ ] Connect a managed grading provider. Schedule a sweep so queued work resumes without page visits.
-- [ ] Test result release rules and faulty test exclusions. Reduce the maximum, cap overrides and flag them for review.
+- [x] Test result release rules and faulty test exclusions. Reduce the maximum, cap overrides and flag them for review.
 
 ## 4. Run a college
 

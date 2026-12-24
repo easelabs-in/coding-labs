@@ -53,7 +53,8 @@ body {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -213,6 +214,7 @@ button.primary:hover:not(:disabled) {
   stroke-width: 1.8;
 }
 input,
+select,
 textarea {
   width: 100%;
   padding: 9px 11px;
@@ -224,7 +226,9 @@ textarea {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
 }
-input {
+input,
+select {
+  display: block;
   margin-top: 6px;
 }
 textarea {
@@ -443,6 +447,16 @@ pre:empty {
   padding: 10px 0;
   border-top: 1px solid var(--border);
   font-size: 13px;
+}
+.skipped {
+  color: var(--muted);
+}
+.assignment-detail .review {
+  padding: 10px 12px;
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
 }
 .app-footer {
   flex: none;

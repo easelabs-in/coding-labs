@@ -69,3 +69,33 @@ CREATE TABLE IF NOT EXISTS grading_limit (
   monthly INTEGER NOT NULL CHECK (monthly >= 0)
 );
 INSERT OR IGNORE INTO grading_limit VALUES (1, 1000);
+
+-- How results reach students. No row means faculty share them by hand.
+CREATE TABLE IF NOT EXISTS release_rules (
+  batch TEXT NOT NULL,
+  lab_id TEXT NOT NULL,
+  rule TEXT NOT NULL CHECK (rule IN ('immediate','deadline','manual')),
+  PRIMARY KEY (batch,lab_id),
+  FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id)
+);
+
+-- Faulty tests, by position in the frozen snapshot.
+CREATE TABLE IF NOT EXISTS exclusions (
+  batch TEXT NOT NULL,
+  lab_id TEXT NOT NULL,
+  test INTEGER NOT NULL CHECK (test >= 0),
+  excluded_by TEXT NOT NULL REFERENCES user(id),
+  excluded_at INTEGER NOT NULL,
+  PRIMARY KEY (batch,lab_id,test),
+  FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id)
+);
+
+-- Changed scores that faculty should check after a test was skipped or restored.
+CREATE TABLE IF NOT EXISTS score_reviews (
+  batch TEXT NOT NULL,
+  lab_id TEXT NOT NULL,
+  student TEXT NOT NULL REFERENCES user(id),
+  restored INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (batch,lab_id,student),
+  FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id)
+);

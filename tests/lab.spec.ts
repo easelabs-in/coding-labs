@@ -29,9 +29,11 @@ test("publish, practice, submit once, grade and release feedback", async ({
   test.setTimeout(90000);
   const faculty = await browser.newPage();
   await login(faculty, "faculty");
-  await expect(faculty.getByLabel("Deadline")).toBeVisible();
+  await expect(faculty.getByLabel("Deadline", { exact: true })).toBeVisible();
   expect(await post(faculty, { action: "publish", deadline: 1 })).toBe(400);
-  await faculty.getByLabel("Deadline").fill("2099-01-01T12:00");
+  await faculty
+    .getByLabel("Deadline", { exact: true })
+    .fill("2099-01-01T12:00");
   await faculty.getByText("Publish to Batch A").click();
   await expect(faculty.getByText("Waiting for a submission.")).toBeVisible();
   expect(
@@ -40,7 +42,11 @@ test("publish, practice, submit once, grade and release feedback", async ({
   await login(page, "student");
   const state = async () =>
     await (await page.request.get(north + "/api/lab")).json();
-  expect((await state()).problem.tests[1]).toEqual({ hidden: true, marks: 7 });
+  expect((await state()).problem.tests[1]).toEqual({
+    hidden: true,
+    marks: 7,
+    skipped: false,
+  });
   expect(await post(page, { action: "release" })).toBe(403);
   const editor = page.getByRole("textbox", { name: "Python" });
   const starter = await editor.inputValue();
@@ -78,12 +84,14 @@ test("publish, practice, submit once, grade and release feedback", async ({
   await faculty
     .getByLabel("Explanation")
     .fill("Partial credit for reversing the line.");
-  await faculty.getByText("Save override").click();
+  await faculty.getByText("Change score").click();
   await expect(faculty.getByText("5/10 · 50%")).toBeVisible();
   expect((await state()).submission.result).toBeNull();
-  await faculty.getByText("Release result").click();
+  await faculty.getByText("Share marks now").click();
   await expect(
-    faculty.locator(".assignment-detail").getByText("Result released"),
+    faculty
+      .locator(".assignment-detail")
+      .getByText("Marks are out", { exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(page.getByText("5/10 · 50%")).toBeVisible();

@@ -1,5 +1,19 @@
 import { Effect } from "effect";
 import { gradePending, requeue } from "./grading";
+import {
+  assignmentListSql,
+  changeScore,
+  countedMarks,
+  isReleased,
+  isReleaseRule,
+  listedAssignment,
+  restoreTest,
+  resultSettingsSql,
+  saveReleaseRule,
+  skipTest,
+  type AssignmentRow,
+  type ReleaseRule,
+} from "./results";
 
 const template = {
   title: "Reverse a line",
@@ -72,7 +86,6 @@ export function labRequest(
     );
     if (!row && id !== "reverse") return error("Assignment unavailable", 404);
     const lab: Lab = row ? JSON.parse(row.snapshot) : template;
-    const maximum = lab.tests.reduce((sum, t) => sum + t.marks, 0);
     // The demo batch has one seeded student.
     const student = faculty
       ? (yield* first<{ user_id: string }>(
@@ -88,25 +101,38 @@ export function labRequest(
       FROM submissions s WHERE batch=? AND lab_id=? AND student=?`,
       ...key,
     );
+    const settings = (yield* first<{
+      rule: ReleaseRule | null;
+      skipped: string;
+      // Set when a changed score is flagged: 1 after a restore, 0 after a skip.
+      review: number | null;
+    }>(resultSettingsSql, batch, id, batch, id, ...key))!;
+    const rule = settings.rule ?? "manual";
+    const skipped = new Set<number>(JSON.parse(settings.skipped));
+    const maximum = countedMarks(lab.tests, skipped);
+    const released = Boolean(
+      submission && row && isReleased(submission.state, rule, row.deadline),
+    );
     if (request.method === "GET") {
       const list = yield* Effect.tryPromise(() =>
         db
-          .prepare(
-            `SELECT l.lab_id AS id, json_extract(l.snapshot,'$.title') AS title,l.deadline,s.state
-        FROM labs l LEFT JOIN submissions s ON s.batch=l.batch AND s.lab_id=l.lab_id AND s.student=?
-        WHERE l.batch=? ORDER BY l.deadline DESC`,
-          )
-          .bind(student, batch)
-          .all(),
+          .prepare(assignmentListSql)
+          .bind(student, student, batch)
+          .all<AssignmentRow>(),
       );
-      const visible = faculty || submission?.state === "released";
+      const visible = faculty || released;
+      const verdicts: boolean[] | null =
+        visible && submission?.verdicts
+          ? JSON.parse(submission.verdicts)
+          : null;
       return Response.json({
         id,
-        assignments: list.results,
+        assignments: list.results.map((a) => listedAssignment(a, faculty)),
         role,
         batch,
         user,
         deadline: row?.deadline ?? null,
+        release: rule,
         problem:
           row || faculty
             ? {
@@ -114,25 +140,36 @@ export function labRequest(
                 prompt: lab.prompt,
                 starter: lab.starter,
                 maximum,
-                tests: lab.tests.map((t) =>
-                  t.hidden && !faculty ? { marks: t.marks, hidden: true } : t,
-                ),
+                published: countedMarks(lab.tests, new Set()),
+                tests: lab.tests.map((t, i) => ({
+                  ...(t.hidden && !faculty
+                    ? { marks: t.marks, hidden: true }
+                    : t),
+                  skipped: skipped.has(i),
+                })),
               }
             : null,
         submission: submission && {
           source: submission.source,
           received: submission.received,
-          state: submission.state,
+          state: released ? "released" : submission.state,
           review: submission.review,
-          result:
-            visible && submission.score !== null
-              ? {
-                  original: submission.score,
-                  score: submission.override ?? submission.score,
-                  reason: submission.reason,
-                  verdicts: JSON.parse(submission.verdicts!),
-                }
-              : null,
+          ...(faculty && {
+            doubleCheck: settings.review !== null,
+            restored: settings.review === 1,
+            canShare: submission.state === "graded" && rule === "manual",
+            canChange: ["graded", "released"].includes(submission.state),
+          }),
+          result: verdicts && {
+            original: submission.score!,
+            score:
+              submission.override === null
+                ? countedMarks(lab.tests, skipped, verdicts)
+                : Math.min(submission.override, maximum),
+            override: submission.override,
+            reason: submission.reason,
+            verdicts,
+          },
         },
       });
     }
@@ -146,7 +183,7 @@ export function labRequest(
       request.json<Record<string, unknown>>().catch(() => null),
     );
     if (!body) return error("Invalid request");
-    const { action, deadline, source, score, reason } = body;
+    const { action, deadline, source, score, reason, release, test } = body;
     if (faculty && action === "publish") {
       if (
         !Number.isSafeInteger(deadline) ||
@@ -155,17 +192,18 @@ export function labRequest(
         deadline > 8640000000000000
       )
         return error("Choose a future deadline.");
-      if (
-        row ||
-        !(yield* change(
-          "INSERT OR IGNORE INTO labs VALUES (?,?,?,?)",
-          batch,
-          id,
-          deadline,
-          JSON.stringify(template),
-        ))
-      )
-        return conflict();
+      const chosen = release ?? "manual";
+      if (!isReleaseRule(chosen)) return error("Choose when to share marks.");
+      if (row) return conflict();
+      const [published] = yield* Effect.tryPromise(() =>
+        db.batch([
+          db
+            .prepare("INSERT OR IGNORE INTO labs VALUES (?,?,?,?)")
+            .bind(batch, id, deadline, JSON.stringify(template)),
+          saveReleaseRule(db, batch, id, chosen),
+        ]),
+      );
+      if (published.meta.changes !== 1) return conflict();
       return Response.json({ published: true });
     }
     if (!row) return conflict();
@@ -185,6 +223,24 @@ export function labRequest(
       return Response.json({ received: true }, { status: 201 });
     }
     if (!faculty) return error("Faculty only", 403);
+    if (action === "skip" || action === "restore") {
+      if (
+        typeof test !== "number" ||
+        !Number.isInteger(test) ||
+        test < 0 ||
+        test >= lab.tests.length
+      )
+        return error("Choose a test.");
+      if (
+        !(yield* Effect.tryPromise(() =>
+          action === "skip"
+            ? skipTest(db, batch, id, test, user)
+            : restoreTest(db, batch, id, test, lab.tests[test].marks),
+        ))
+      )
+        return conflict();
+      return Response.json({ ok: true });
+    }
     if (!submission) return conflict();
     if (action === "retry") {
       if (!(yield* Effect.tryPromise(() => requeue(db, batch, id, student))))
@@ -202,15 +258,13 @@ export function labRequest(
       )
         return error("Enter valid marks and an explanation.");
       if (
-        !(yield* change(
-          "UPDATE submissions SET override=?, reason=? WHERE batch=? AND lab_id=? AND student=? AND state='graded'",
-          score,
-          reason.trim(),
-          ...key,
+        !(yield* Effect.tryPromise(() =>
+          changeScore(db, key, score, reason.trim(), settings.skipped),
         ))
       )
         return conflict();
     } else if (action === "release") {
+      if (rule !== "manual") return error("These marks share themselves.", 409);
       if (
         !(yield* change(
           "UPDATE submissions SET state='released' WHERE batch=? AND lab_id=? AND student=? AND state='graded'",
