@@ -1,4 +1,4 @@
-# Coding Labs
+# Dojo Labs
 
 Build one Python assignment from publication to grading. Prove two colleges can use it without seeing each other's data.
 

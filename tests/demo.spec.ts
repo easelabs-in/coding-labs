@@ -8,10 +8,10 @@ test("ACME opens with three independent assignments", async ({ page }) => {
   const byline = page.getByRole("link", { name: "EaseLabs" });
   await expect(byline).toHaveAttribute(
     "href",
-    "https://easelabs.in/?utm_source=coding-labs&utm_medium=referral",
+    "https://easelabs.in/?utm_source=dojo&utm_medium=referral",
   );
   await expect(byline).toHaveCSS("text-decoration-line", "underline");
-  const banner = page.getByAltText("Coding Labs by EaseLabs");
+  const banner = page.getByAltText("Dojo Labs by EaseLabs");
   const mark = page.locator("h1 img");
   await expect(mark).toBeVisible();
   await expect

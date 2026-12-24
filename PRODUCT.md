@@ -1,6 +1,6 @@
-# Coding Labs
+# Dojo Labs
 
-Colleges use Coding Labs to teach programming, run Python practicals and maintain academic records.
+Colleges use Dojo Labs to teach programming, run Python practicals and maintain academic records.
 
 Every college follows the same workflow. Each gets its own subdomain, accounts and private records. The full product is open source, including college administration.
 
