@@ -1,15 +1,49 @@
 import { loadPyodide } from "/python/pyodide.mjs";
 
+const LIMIT = 16000;
+
+// Keep the student's line and the error itself. Drop Python's internal lines.
+function explain(error) {
+  const text = String(error.message).trimEnd();
+  const line = [...text.matchAll(/File "<exec>", line (\d+)/g)].at(-1)?.[1];
+  const lines = text.split("\n");
+  const start = lines.findLastIndex((row) =>
+    new RegExp(`^([\\w.]+\\.)?${error.type}(:|$)`).test(row),
+  );
+  return {
+    title: line ? `Error on line ${line}` : "Error",
+    detail: lines.slice(start).join("\n").slice(0, 2000),
+  };
+}
+
 onmessage = async ({ data: { code, buffer, sample } }) => {
+  let output = "";
+  let done = false;
+  function finish(error) {
+    if (done) return;
+    done = true;
+    postMessage({ output: output.slice(0, LIMIT), error });
+  }
+  let python;
   try {
-    const python = await loadPyodide({ indexURL: "/python/" });
+    python = await loadPyodide({ indexURL: "/python/" });
+  } catch {
+    return finish({ title: "Python could not start." });
+  }
+  try {
     const signal = new Int32Array(buffer, 0, 1);
     const bytes = new Uint8Array(buffer, 4);
-    let output = "";
     const decoder = new TextDecoder();
     function write(chunk) {
-      if (output.length > 16000) throw Error("Output limit exceeded");
       output += decoder.decode(chunk, { stream: true });
+      if (output.length > LIMIT) {
+        // The page stops this worker, even if the program catches the error.
+        finish({
+          title: "Your program printed too much, so we stopped it.",
+          detail: "Check that your loop ends.",
+        });
+        throw Error("Output limit exceeded");
+      }
       return chunk.length;
     }
     python.setStdout({ write });
@@ -31,9 +65,18 @@ onmessage = async ({ data: { code, buffer, sample } }) => {
         return line;
       },
     });
-    python.runPython(code);
-    postMessage({ output: output.slice(0, 16000) });
+    try {
+      python.runPython(code);
+    } finally {
+      // Python holds back a last line that has no line break.
+      if (!done)
+        python.runPython(
+          "import sys as s; s.__stdout__.flush(); s.__stderr__.flush()",
+          { globals: python.toPy({}) },
+        );
+    }
+    finish();
   } catch (error) {
-    postMessage({ output: String(error).slice(-2000) });
+    finish(error.type === "SystemExit" ? undefined : explain(error));
   }
 };

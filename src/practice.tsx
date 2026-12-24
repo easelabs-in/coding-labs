@@ -2,31 +2,53 @@ import { Play, Terminal, Square, CornerDownLeft } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
+import { Comparison } from "./sample";
 
-export function Practice({ code, sample }: { code: string; sample: string }) {
+type Problem = { title: string; detail?: string };
+
+export function Practice({
+  code,
+  sample,
+  expected,
+}: {
+  code: string;
+  sample: string;
+  expected: string;
+}) {
   const active = useRef<{ worker: Worker; buffer: SharedArrayBuffer } | null>(
     null,
   );
   const [status, setStatus] = useState<"idle" | "running" | "waiting">("idle");
   const [output, setOutput] = useState("");
+  const [problem, setProblem] = useState<Problem | null>(null);
+  // Set when a sample run finishes, so its output can be compared.
+  const [compared, setCompared] = useState(false);
   useEffect(() => () => active.current?.worker.terminate(), []);
-  function stop(text: string) {
+  function stop(text: string, error: Problem | null = null) {
     active.current?.worker.terminate();
     active.current = null;
     setStatus("idle");
     setOutput(text);
+    setProblem(error);
   }
   function run(input: string | null) {
     if (!crossOriginIsolated)
-      return stop("Open the local college address in a supported browser.");
+      return stop("", {
+        title: "Open the local college address in a supported browser.",
+      });
     const worker = new Worker("/practice.js", { type: "module" });
     const buffer = new SharedArrayBuffer(4100);
     active.current = { worker, buffer };
     setStatus("running");
     setOutput("");
-    worker.onerror = () => stop("Python could not start.");
+    setProblem(null);
+    setCompared(false);
+    worker.onerror = () => stop("", { title: "Python could not start." });
     worker.onmessage = ({ data }) => {
-      if (!data.waiting) return stop(String(data.output));
+      if (!data.waiting) {
+        setCompared(input !== null && !data.error);
+        return stop(String(data.output), data.error);
+      }
       setOutput(String(data.output));
       setStatus("waiting");
     };
@@ -53,9 +75,19 @@ export function Practice({ code, sample }: { code: string; sample: string }) {
           </Button>
         )}
       </div>
-      <pre aria-label="Output" aria-live="polite">
-        {output || (status === "running" ? "Running…" : "")}
-      </pre>
+      {problem && (
+        <p className="run-problem" role="alert">
+          <strong>{problem.title}</strong>
+          {problem.detail && <span>{problem.detail}</span>}
+        </p>
+      )}
+      {compared ? (
+        <Comparison expected={expected} output={output} />
+      ) : (
+        <pre aria-label="Output" aria-live="polite">
+          {output || (status === "running" ? "Running…" : "")}
+        </pre>
+      )}
       {status === "waiting" && (
         <form
           onSubmit={(event) => {
