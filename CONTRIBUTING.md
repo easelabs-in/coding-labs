@@ -5,7 +5,7 @@ Keep each pull request (PR) focused on one change. Never push directly to `main`
 1. Create a branch from the latest `main`. Use a short name like `fix/duplicate-submit`. Use a fork if you lack write access.
 2. Follow [Run locally](LOCAL_DEVELOPMENT.md). Run `pnpm test` for code changes. For docs only, check the links and instructions.
 3. Review your diff. Remove secrets, real student data and unrelated edits.
-4. Commit and push your branch. On GitHub, choose **Compare & pull request**. Set the base to `easelabs-in/coding-labs:main`.
+4. Commit and push your branch. On GitHub, choose **Compare & pull request**. Set the base to `easelabs-in/dojo:main`.
 5. Fill in the [PR template](.github/pull_request_template.md). Delete unused sections. Open the PR and check the test results.
 
 ## What to write

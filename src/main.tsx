@@ -16,7 +16,7 @@ import {
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import acmeMark from "../assets/acme.svg";
-import banner from "../assets/coding-labs.png";
+import banner from "../assets/dojo.png";
 import "./style.css";
 
 const client = new QueryClient({
@@ -112,7 +112,7 @@ function College() {
         <img
           className="login-banner"
           src={banner}
-          alt="Coding Labs by EaseLabs"
+          alt="Dojo Labs by EaseLabs"
         />
       )}
       <section className="app-content">
@@ -163,11 +163,11 @@ function College() {
       </section>
       <footer className="app-footer">
         <span className="brand">
-          Coding Labs{" "}
+          Dojo Labs{" "}
           <small>
             by{" "}
             <a
-              href="https://easelabs.in/?utm_source=coding-labs&utm_medium=referral"
+              href="https://easelabs.in/?utm_source=dojo&utm_medium=referral"
               target="_blank"
               rel="noopener noreferrer"
             >
