@@ -14,6 +14,9 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { Practice } from "./practice";
+import { useDraft } from "./drafts";
+import { DraftStatus } from "./draft-status";
+import { DraftRecovery } from "./draft-recovery";
 
 type Lab = {
   id: string;
@@ -63,17 +66,8 @@ function Editor({
   busy: boolean;
 }) {
   const problem = lab.problem!;
-  const key = JSON.stringify([
-    "draft",
-    lab.user,
-    lab.batch,
-    lab.id,
-    lab.deadline,
-  ]);
-  const [source, setSource] = useState(
-    () => localStorage.getItem(key) ?? problem.starter,
-  );
-  const [saved, setSaved] = useState(() => localStorage.getItem(key) !== null);
+  const draft = useDraft(lab, problem.starter);
+  const source = draft.source;
   return (
     <>
       <label>
@@ -82,18 +76,12 @@ function Editor({
           spellCheck={false}
           value={source}
           maxLength={32000}
-          onChange={(e) => {
-            setSource(e.target.value);
-            try {
-              localStorage.setItem(key, e.target.value);
-              setSaved(true);
-            } catch {
-              setSaved(false);
-            }
-          }}
+          readOnly={draft.held || draft.closed}
+          onChange={(e) => draft.edit(e.target.value)}
         />
       </label>
-      <small>{saved ? "Saved locally only" : "Draft has not been saved"}</small>
+      <DraftStatus draft={draft} />
+      <DraftRecovery scope={lab} shown={source} />
       <Practice code={source} sample={problem.tests[0].input!} />
       <p>
         Demo grading supports the starter and the version without{" "}
@@ -101,10 +89,17 @@ function Editor({
       </p>
       <Button
         className="primary"
-        disabled={busy || !source.trim() || Date.now() >= lab.deadline!}
+        disabled={
+          busy ||
+          draft.held ||
+          draft.closed ||
+          !navigator.onLine ||
+          !source.trim() ||
+          Date.now() >= lab.deadline!
+        }
         onClick={() => {
           if (window.confirm("Submit this code? You can only submit once."))
-            send({ action: "submit", source });
+            send({ action: "submit", source, editor: draft.editor });
         }}
       >
         <Send aria-hidden="true" />
@@ -152,7 +147,8 @@ function Assignment({
       await query.refetch();
     },
   });
-  if (query.error) return <p role="alert">{query.error.message}</p>;
+  if (query.error && !query.data)
+    return <p role="alert">{query.error.message}</p>;
   if (!query.data) return <p>Loading lab…</p>;
   const lab = query.data;
   const { role, batch, problem, submission, deadline } = lab;
@@ -239,7 +235,10 @@ function Assignment({
                   faculty ? (
                     <p>Waiting for a submission.</p>
                   ) : Date.now() >= deadline ? (
-                    <p>Submission closed.</p>
+                    <>
+                      <p>Submission closed.</p>
+                      <DraftRecovery scope={lab} shown="" includeLocal />
+                    </>
                   ) : (
                     <Editor lab={lab} busy={busy} send={send} />
                   )
@@ -272,6 +271,13 @@ function Assignment({
                       code={submission.source}
                       sample={problem.tests[0].input!}
                     />
+                    {!faculty && (
+                      <DraftRecovery
+                        scope={lab}
+                        shown={submission.source}
+                        includeLocal
+                      />
+                    )}
                     {["queued", "paused"].includes(submission.state) && (
                       <>
                         <p>Grading paused. Your submission is safe.</p>

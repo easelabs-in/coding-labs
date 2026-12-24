@@ -116,7 +116,7 @@ function College() {
         />
       )}
       <section className="app-content">
-        {college.isError || session.isError ? (
+        {college.isLoadingError || session.isLoadingError ? (
           <p role="alert">Could not load your college. Reload to try again.</p>
         ) : college.isPending || session.isPending ? (
           <p>Loading…</p>
