@@ -179,13 +179,18 @@ export function labRequest(
     if (!faculty && action === "submit") {
       if (typeof source !== "string" || !source.trim() || source.length > 32000)
         return error("Submit between 1 and 32,000 characters.");
+      // An editor that lost its draft to another tab or device cannot submit over it.
+      const editor = typeof body.editor === "string" ? body.editor : "";
       const saved = yield* change(
         `INSERT OR IGNORE INTO submissions(batch,lab_id,student,source,received,state)
-        SELECT batch,lab_id,?,?,unixepoch('subsec')*1000,'queued' FROM labs WHERE batch=? AND lab_id=? AND deadline>unixepoch('subsec')*1000`,
+        SELECT batch,lab_id,?,?,unixepoch('subsec')*1000,'queued' FROM labs WHERE batch=? AND lab_id=? AND deadline>unixepoch('subsec')*1000
+        AND NOT EXISTS (SELECT 1 FROM drafts WHERE batch=? AND lab_id=? AND student=? AND source IS NOT NULL AND editor<>?)`,
         student,
         source,
         batch,
         id,
+        ...key,
+        editor,
       );
       if (!saved) return conflict();
       // Simulate the provider being offline on the first attempt.

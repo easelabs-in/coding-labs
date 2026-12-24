@@ -41,3 +41,16 @@ CREATE TABLE IF NOT EXISTS submissions (
   FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id),
   CHECK (override IS NULL OR length(trim(reason)) > 0)
 );
+
+-- One server draft and one active editor for each student and assignment.
+CREATE TABLE IF NOT EXISTS drafts (
+  batch TEXT NOT NULL,
+  lab_id TEXT NOT NULL,
+  student TEXT NOT NULL REFERENCES user(id),
+  editor TEXT NOT NULL,
+  source TEXT,
+  revision INTEGER NOT NULL DEFAULT 0,
+  saved INTEGER,
+  PRIMARY KEY (batch,lab_id,student),
+  FOREIGN KEY (batch,lab_id) REFERENCES labs(batch,lab_id)
+);
