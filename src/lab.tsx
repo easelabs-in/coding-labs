@@ -76,6 +76,7 @@ function Editor({
       <label>
         Python
         <textarea
+          className="draft-editor"
           spellCheck={false}
           value={source}
           maxLength={32000}

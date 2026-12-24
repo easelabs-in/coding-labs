@@ -1,0 +1,18 @@
+/* A read-only draft keeps its height so the text stays visible for copying. */
+.assignment-detail textarea.draft-editor[readonly] {
+  min-height: 220px;
+}
+.draft-banner {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.draft-banner > span {
+  flex: 1 1 220px;
+}
+.draft-banner button {
+  white-space: nowrap;
+}
+.draft-copy button {
+  margin-top: 8px;
+  margin-bottom: 12px;
+}

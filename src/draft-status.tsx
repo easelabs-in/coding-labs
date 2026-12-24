@@ -1,13 +1,14 @@
 import { Lock, Pencil } from "lucide-react";
 import { Button } from "@ui-sdk/react/button";
 import type { useDraft } from "./drafts";
+import "./draft-status.css";
 
 export function DraftStatus({ draft }: { draft: ReturnType<typeof useDraft> }) {
   return (
     <>
       <small role="status">{draft.status}</small>
       {(draft.held || draft.closed) && (
-        <div className="readonly-warning">
+        <div className="readonly-warning draft-banner">
           <Lock aria-hidden="true" />
           <span>
             {draft.closed ? (

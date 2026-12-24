@@ -24,7 +24,7 @@ export function DraftRecovery({
     (text) => text !== shown,
   );
   return texts.map((text) => (
-    <div key={text}>
+    <div className="draft-copy" key={text}>
       <label>
         Text kept on this device
         <textarea readOnly spellCheck={false} value={text} rows={6} />
