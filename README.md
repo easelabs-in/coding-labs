@@ -18,6 +18,6 @@ Each college has its own web address, accounts and private academic records.
 2. Students write and run code in the browser, try their own inputs and submit their solutions.
 3. Coding Labs checks each solution against the test cases. Faculty review the scores and share grades and feedback with students.
 
-The local demo covers one Python assignment from publication to feedback. Python runs in the browser. Grading uses recorded outputs for a few example programs.
+The ACME demo includes three Python assignments. Try an open lab, retry grading or review a released result. Python runs in the browser. Grading uses recorded outputs for a few example programs.
 
 [Run locally](LOCAL_DEVELOPMENT.md) · [Product rules](PRODUCT.md) · [Implementation plan](IMPLEMENTATION.md)

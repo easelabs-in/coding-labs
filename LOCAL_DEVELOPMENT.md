@@ -7,27 +7,35 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Use separate browser profiles for `faculty@example.test` and `student@example.test`. Both use the password for their college.
+Open [ACME](http://acme.localhost:8787). Use separate browser profiles for the student and faculty accounts.
 
-| Local site | Demo password |
+| Email | Password |
 | --- | --- |
-| [North College](http://north.localhost:8787) | `north-demo-2026` |
-| [South College](http://south.localhost:8787) | `south-demo-2026` |
+| `student@example.test` | `acme-demo-2026` |
+| `faculty@example.test` | `acme-demo-2026` |
+
+Setup adds missing demo records on startup. Existing deadlines, submissions and marks stay unchanged. ACME uses its own local storage. Earlier college data stays in the old storage directory.
+
+| Assignment | Initial state |
+| --- | --- |
+| Reverse a line | Open for seven days |
+| Square an integer | Submitted and waiting for faculty to retry grading |
+| Count words | Result released with 10/10 |
 
 ## Try one lab
 
-1. As faculty, set a future deadline and publish **Reverse a line** to Batch A. This locks both tests and their marks.
+1. Open **Reverse a line** as the student.
 2. As the student, run the sample. Try **Run with input** and enter `Labs`. Edit the code and refresh to restore the local draft.
 3. Submit `print(input()[::-1].lower())` once. The server saves it before the simulated grading outage.
 4. As faculty, select **Retry grading**. The sample passes. The hidden test fails because the code changes uppercase letters to lowercase.
 5. Change 3/10 to 5/10. Explain why, save the override and release the result.
 6. As the student, check the 50% result and explanation.
 
-Practice runs real Python in a browser worker. Only run code you trust. Grading compares recorded output for four demo programs. Removing `.lower()` earns 10/10. Echoing input with `print(input())` or omitting the newline with `print(input()[::-1], end='')` earns zero. Other programs stay ungraded.
+Practice runs real Python in a browser worker. Only run code you trust. For **Reverse a line**, grading compares recorded output for four demo programs. Removing `.lower()` earns 10/10. Echoing input with `print(input())` or omitting the newline with `print(input()[::-1], end='')` earns zero. Other programs stay ungraded.
 
 ## Reset
 
-Stop the server and run `pnpm reset` to erase both local demo databases and the local registry. Start again with `pnpm dev`. Drafts stay in browser storage. Clear site data to remove them.
+Stop the server and run `pnpm reset` to recreate the ACME database and its local registry. Start again with `pnpm dev`. Drafts stay in browser storage. Clear site data to remove them.
 
 ## Test
 

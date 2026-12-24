@@ -7,7 +7,7 @@ async function login(page: Page, role: string, site = north) {
     .getByLabel("Password")
     .fill(site === north ? "north-demo-2026" : "south-demo-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Signed in as", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 async function post(page: Page, body: Record<string, unknown>) {
   return page.evaluate(
@@ -52,13 +52,21 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   await expect(output).toContainText("Name?", { timeout: 15000 });
   await page.getByLabel("Program input").fill("Lin");
   await page.getByText("Send input").click();
-  await expect(output).toContainText("Lin");
+  await expect(output).toContainText("Name? Lin\nLin");
   await editor.fill(starter);
   await page.getByText("Run sample").click();
   await expect(output).toHaveText("cba", { timeout: 15000 });
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByText("Submit final answer").click();
   await expect(page.getByText("Submission received")).toBeVisible();
+  const submitted = page.getByLabel("Submitted code");
+  await expect(submitted).toHaveValue(starter);
+  await expect(submitted).not.toBeEditable();
+  await expect(page.getByText("Read-only.", { exact: false })).toBeVisible();
+  await page.getByText("Run sample").click();
+  await expect(page.locator("pre")).toContainText("cba", {
+    timeout: 15000,
+  });
   expect(await post(page, { action: "submit", source: "different" })).toBe(409);
   await faculty.reload();
   await expect(
@@ -78,7 +86,9 @@ test("publish, practice, submit once, recover grading and release feedback", asy
   await expect(faculty.getByText("5/10 · 50%")).toBeVisible();
   expect((await state()).submission.result).toBeNull();
   await faculty.getByText("Release result").click();
-  await expect(faculty.getByText("Result released")).toBeVisible();
+  await expect(
+    faculty.locator(".assignment-detail").getByText("Result released"),
+  ).toBeVisible();
   await page.reload();
   await expect(page.getByText("5/10 · 50%")).toBeVisible();
   await expect(page.getByText(/Partial credit/)).toBeVisible();

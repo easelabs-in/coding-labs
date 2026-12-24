@@ -27,6 +27,8 @@ function simulate(source: string, lab: Lab) {
     ["print(input()[::-1].lower())", ["cba\n", "sbal\n"]],
     ["print(input()[::-1])", ["cba\n", "sbaL\n"]],
     ["print(input()[::-1], end='')", ["cba", "sbaL"]],
+    ["print(int(input()) ** 2)", ["16\n", "49\n"]],
+    ["print(len(input().split()))", ["2\n", "3\n"]],
     ["print(input())", ["abc\n", "Labs\n"]],
   ]);
   const outputs = recordings.get(source.trim());
@@ -72,10 +74,13 @@ export function labRequest(
     if (!member) return error("No batch access", 403);
     const { batch, role } = member;
     const faculty = role === "faculty";
+    const id = new URL(request.url).searchParams.get("id") ?? "reverse";
     const row = yield* first<{ deadline: number; snapshot: string }>(
-      "SELECT deadline,snapshot FROM labs WHERE batch=?",
+      "SELECT deadline,snapshot FROM labs WHERE batch=? AND lab_id=?",
       batch,
+      id,
     );
+    if (!row && id !== "reverse") return error("Assignment unavailable", 404);
     const lab: Lab = row ? JSON.parse(row.snapshot) : template;
     const maximum = lab.tests.reduce((sum, t) => sum + t.marks, 0);
     // The demo batch has one seeded student.
@@ -86,14 +91,26 @@ export function labRequest(
         ))?.user_id
       : user;
     if (!student) return error("No student enrolled", 404);
-    const key = [batch, student];
+    const key = [batch, id, student];
     const submission = yield* first<Submission>(
-      "SELECT source, received, state, score, override, reason, verdicts FROM submissions WHERE batch=? AND student=?",
+      "SELECT source, received, state, score, override, reason, verdicts FROM submissions WHERE batch=? AND lab_id=? AND student=?",
       ...key,
     );
     if (request.method === "GET") {
+      const list = yield* Effect.tryPromise(() =>
+        db
+          .prepare(
+            `SELECT l.lab_id AS id, json_extract(l.snapshot,'$.title') AS title,l.deadline,s.state
+        FROM labs l LEFT JOIN submissions s ON s.batch=l.batch AND s.lab_id=l.lab_id AND s.student=?
+        WHERE l.batch=? ORDER BY l.deadline DESC`,
+          )
+          .bind(student, batch)
+          .all(),
+      );
       const visible = faculty || submission?.state === "released";
       return Response.json({
+        id,
+        assignments: list.results,
         role,
         batch,
         user,
@@ -148,8 +165,9 @@ export function labRequest(
       if (
         row ||
         !(yield* change(
-          "INSERT OR IGNORE INTO labs VALUES (?,?,?)",
+          "INSERT OR IGNORE INTO labs VALUES (?,?,?,?)",
           batch,
+          id,
           deadline,
           JSON.stringify(template),
         ))
@@ -162,18 +180,19 @@ export function labRequest(
       if (typeof source !== "string" || !source.trim() || source.length > 32000)
         return error("Submit between 1 and 32,000 characters.");
       const saved = yield* change(
-        `INSERT OR IGNORE INTO submissions(batch,student,source,received,state)
-        SELECT batch,?,?,unixepoch('subsec')*1000,'queued' FROM labs WHERE batch=? AND deadline>unixepoch('subsec')*1000`,
+        `INSERT OR IGNORE INTO submissions(batch,lab_id,student,source,received,state)
+        SELECT batch,lab_id,?,?,unixepoch('subsec')*1000,'queued' FROM labs WHERE batch=? AND lab_id=? AND deadline>unixepoch('subsec')*1000`,
         student,
         source,
         batch,
+        id,
       );
       if (!saved) return conflict();
       // Simulate the provider being offline on the first attempt.
       background(
         Effect.runPromise(
           change(
-            "UPDATE submissions SET state='paused' WHERE batch=? AND student=? AND state='queued'",
+            "UPDATE submissions SET state='paused' WHERE batch=? AND lab_id=? AND student=? AND state='queued'",
             ...key,
           ),
         ),
@@ -186,7 +205,7 @@ export function labRequest(
       const grade = simulate(submission.source, lab);
       if (
         !(yield* change(
-          `UPDATE submissions SET state=?,score=?,verdicts=? WHERE batch=? AND student=? AND state IN ('paused','queued')`,
+          `UPDATE submissions SET state=?,score=?,verdicts=? WHERE batch=? AND lab_id=? AND student=? AND state IN ('paused','queued')`,
           grade ? "graded" : "unsupported",
           grade?.score ?? null,
           grade ? JSON.stringify(grade.verdicts) : null,
@@ -207,7 +226,7 @@ export function labRequest(
         return error("Enter valid marks and an explanation.");
       if (
         !(yield* change(
-          "UPDATE submissions SET override=?, reason=? WHERE batch=? AND student=? AND state='graded'",
+          "UPDATE submissions SET override=?, reason=? WHERE batch=? AND lab_id=? AND student=? AND state='graded'",
           score,
           reason.trim(),
           ...key,
@@ -217,7 +236,7 @@ export function labRequest(
     } else if (action === "release") {
       if (
         !(yield* change(
-          "UPDATE submissions SET state='released' WHERE batch=? AND student=? AND state='graded'",
+          "UPDATE submissions SET state='released' WHERE batch=? AND lab_id=? AND student=? AND state='graded'",
           ...key,
         ))
       )

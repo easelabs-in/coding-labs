@@ -10,6 +10,11 @@
   },
   "d1_databases": [
     {
+      "binding": "ACME",
+      "database_name": "acme",
+      "database_id": "00000000-0000-4000-8000-000000000004",
+    },
+    {
       "binding": "REGISTRY",
       "database_name": "registry",
       "database_id": "00000000-0000-4000-8000-000000000001",

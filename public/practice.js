@@ -25,9 +25,10 @@ onmessage = async ({ data: { code, buffer, sample } }) => {
         postMessage({ output, waiting: true });
         Atomics.wait(signal, 0, 0);
         const length = Atomics.load(signal, 0) - 1;
-        return length < 0
-          ? undefined
-          : new TextDecoder().decode(bytes.slice(0, length));
+        if (length < 0) return undefined;
+        const line = decoder.decode(bytes.slice(0, length));
+        output += line + "\n";
+        return line;
       },
     });
     python.runPython(code);

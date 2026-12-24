@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "dev": "pnpm run setup && pnpm build && wrangler dev --local",
+    "dev": "pnpm run setup && pnpm build && wrangler dev --local --persist-to .wrangler/demo",
     "reset": "node scripts/setup.mjs --reset",
     "test": "node scripts/setup.mjs --test && pnpm build && playwright test",
     "setup": "node scripts/setup.mjs"
@@ -18,6 +18,7 @@
     "better-auth": "^1.7.31",
     "effect": "^3.22.6",
     "hono": "^5.0.3",
+    "lucide-react": "^1.94.0",
     "pyodide": "^314.0.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -3,6 +3,4 @@ CREATE TABLE IF NOT EXISTS colleges (
   name TEXT NOT NULL,
   binding TEXT NOT NULL UNIQUE
 );
-INSERT OR IGNORE INTO colleges VALUES
-  ('north.localhost', 'North College', 'NORTH'),
-  ('south.localhost', 'South College', 'SOUTH');
+INSERT OR IGNORE INTO colleges VALUES ('acme.localhost', 'ACME', 'ACME');
