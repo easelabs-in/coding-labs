@@ -1,6 +1,6 @@
 # Deploy the Dojo Labs demo
 
-The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. Deploy by hand from `main`. NORTH and SOUTH stay local. The site shows the name Dojo Labs. `acme` in the database and binding names is internal.
+The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. GitHub publishes it from `main` after a person approves. NORTH and SOUTH stay local. The site shows the name Dojo Labs. `acme` in the database and binding names is internal.
 
 ## Cloud resources
 
@@ -10,14 +10,22 @@ The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. Deploy by hand f
 | D1 databases | `dojo-demo-registry`, `dojo-demo-acme` |
 | Custom domain | `dojo.easelabs.in` (Cloudflare adds the DNS record and certificate) |
 | Cron Triggers | Every minute for grading. `0 * * * *` (every hour) for the reset |
-| Rate limit | 10 sign-in attempts per minute for each IP address, per Cloudflare location |
+| Rate limit | 10 sign-in attempts per minute for each IP address. Cloudflare counts loosely, so more can get through |
 | Secret | `BETTER_AUTH_SECRET` |
 
 The demo is set up for the free Workers plan, which allows 10 ms of CPU time for each request. To fit, it checks passwords with salted SHA-256 (`DEMO_PASSWORDS`) instead of the slow default. This is safe only for the long random passwords from `pnpm demo seed`. A site with real accounts needs Workers Paid and the default. The free plan's daily limits are shared by every app in the account.
 
 The API token needs Workers Scripts Edit, D1 Edit, Account Settings Read, and Workers Routes Edit on `easelabs.in` only.
 
-## First deploy
+## Publish
+
+1. Merge a pull request into `main`.
+2. The **Publish demo** workflow runs the tests.
+3. Open the run under **Actions**, select **Review deployments**, then **Approve and deploy**.
+
+It then applies new migrations and deploys. The `demo` environment holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and only `main` can use it. Replace the token there before it expires.
+
+## First deploy by hand
 
 Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in your shell. Do not write the token to a file in this repository.
 
@@ -51,7 +59,7 @@ Sign-in answers `503` until the secret is set.
 2. Sign in as the student. Run a sample and run with typed input.
 3. Submit **Reverse a line**. It is graded.
 4. Sign in as faculty. Share the marks. The student sees them.
-5. Eleven wrong passwords in a minute end in `429`.
+5. Many quick wrong passwords start to get `429`. The limit is not exact.
 
 Steps 2 and 3 also show that the Worker reaches a newly created database.
 
