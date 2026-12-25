@@ -6,7 +6,9 @@ import "./draft-status.css";
 export function DraftStatus({ draft }: { draft: ReturnType<typeof useDraft> }) {
   return (
     <>
-      <small role="status">{draft.status}</small>
+      <small className="draft-status" aria-live="polite">
+        {draft.status}
+      </small>
       {(draft.held || draft.closed) && (
         <div className="readonly-warning draft-banner">
           <Lock aria-hidden="true" />

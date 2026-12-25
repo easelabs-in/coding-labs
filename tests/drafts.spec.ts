@@ -23,7 +23,7 @@ const post = (page: Page, path: string, data: object, site = acme) =>
 const write = (page: Page, data: object) => post(page, "/api/draft", data);
 const stored = async (page: Page, site = acme) =>
   (await (await page.request.get(site + "/api/draft")).json()).draft;
-const status = (page: Page) => page.getByRole("status");
+const status = (page: Page) => page.locator(".draft-status");
 
 test("keeps editing and practice working offline, then syncs", async ({
   page,

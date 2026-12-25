@@ -18,6 +18,7 @@ import { Practice } from "./practice";
 import { useDraft } from "./drafts";
 import { DraftStatus } from "./draft-status";
 import { DraftRecovery } from "./draft-recovery";
+import { TestExample } from "./sample";
 import { GradingStatus } from "./grading-status";
 
 type Lab = {
@@ -86,7 +87,11 @@ function Editor({
       </label>
       <DraftStatus draft={draft} />
       <DraftRecovery scope={lab} shown={source} />
-      <Practice code={source} sample={problem.tests[0].input!} />
+      <Practice
+        code={source}
+        sample={problem.tests[0].input!}
+        expected={problem.tests[0].expected!}
+      />
       <p>
         Demo grading supports the starter and the version without{" "}
         <code>.lower()</code>. Other programs may stay ungraded.
@@ -202,9 +207,7 @@ function Assignment({
                   {t.hidden ? "Hidden test" : "Sample"} · {t.marks} marks
                 </strong>
                 {t.input !== undefined && (
-                  <code>
-                    {t.input} → {JSON.stringify(t.expected)}
-                  </code>
+                  <TestExample input={t.input} expected={t.expected} />
                 )}
                 {result && (
                   <span>{result.verdicts[i] ? "Passed" : "Failed"}</span>
@@ -274,6 +277,7 @@ function Assignment({
                     <Practice
                       code={submission.source}
                       sample={problem.tests[0].input!}
+                      expected={problem.tests[0].expected!}
                     />
                     {!faculty && (
                       <DraftRecovery
