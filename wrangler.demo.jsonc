@@ -7,10 +7,15 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "dojo.easelabs.in", "custom_domain": true }],
-  // Every minute: waiting grading. 00:00 UTC: wipe and reseed the demo.
-  "triggers": { "crons": ["* * * * *", "0 0 * * *"] },
+  // Every minute: waiting grading. Every hour: wipe and reseed the demo.
+  "triggers": { "crons": ["* * * * *", "0 * * * *"] },
   // "fast" is only for the random passwords made by `pnpm demo seed`.
-  "vars": { "DEMO_RESET": "on", "DEMO_PASSWORDS": "fast" },
+  // DEMO_LOGIN lets anyone sign in with one click.
+  "vars": {
+    "DEMO_RESET": "on",
+    "DEMO_PASSWORDS": "fast",
+    "DEMO_LOGIN": "on",
+  },
   // Sign-in attempts per IP address, counted per Cloudflare location.
   "ratelimits": [
     {

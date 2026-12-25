@@ -9,7 +9,7 @@ The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. Deploy by hand f
 | Worker | `dojo-demo` |
 | D1 databases | `dojo-demo-registry`, `dojo-demo-acme` |
 | Custom domain | `dojo.easelabs.in` (Cloudflare adds the DNS record and certificate) |
-| Cron Triggers | Every minute for grading. `0 0 * * *` (05:30 IST) for the reset |
+| Cron Triggers | Every minute for grading. `0 * * * *` (every hour) for the reset |
 | Rate limit | 10 sign-in attempts per minute for each IP address, per Cloudflare location |
 | Secret | `BETTER_AUTH_SECRET` |
 
@@ -41,6 +41,10 @@ Sign-in answers `503` until the secret is set.
 
 `pnpm demo seed` writes new passwords to `.env.demo-passwords`. Git ignores it. Share them privately. Running it again replaces both passwords and signs everyone out.
 
+## One-click sign-in
+
+`DEMO_LOGIN` adds a **Try demo** button that signs anyone in as the student or the faculty member, without a password. Visitors share those two accounts. Remove the setting and publish again to close the demo to people without a password.
+
 ## Check the live site
 
 1. `https://dojo.easelabs.in` loads and `http://` redirects to it.
@@ -53,7 +57,7 @@ Steps 2 and 3 also show that the Worker reaches a newly created database.
 
 ## Reset
 
-The demo wipes itself every night. To wipe it now:
+The demo wipes itself every hour, which also signs everyone out. To wipe it now:
 
 ```sh
 pnpm demo reset --remote

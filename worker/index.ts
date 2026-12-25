@@ -3,6 +3,7 @@ import { draftRequest } from "./drafts";
 import { gradePending } from "./grading";
 import { runSql } from "./reset";
 import { hashDemoPassword, verifyDemoPassword } from "./demo-password";
+import { demoLogin } from "./demo-login";
 import resetSql from "../db/demo-reset.sql";
 import demoSql from "../db/demo.sql";
 import { Hono } from "hono";
@@ -20,10 +21,11 @@ type Bindings = {
   SIGN_IN_LIMIT?: RateLimit;
   DEMO_RESET?: string;
   DEMO_PASSWORDS?: string;
+  DEMO_LOGIN?: string;
 };
 
-// 05:30 in India. Must match a cron in wrangler.demo.jsonc.
-const NIGHTLY = "0 0 * * *";
+// Must match a cron in wrangler.demo.jsonc.
+const HOURLY_RESET = "0 * * * *";
 const COLLEGE_BINDINGS = ["ACME", "NORTH", "SOUTH"] as const;
 const isCollegeBinding = (
   name: string,
@@ -64,6 +66,7 @@ const createAuth = (env: Bindings, database: D1Database, origin: string) =>
     },
     // SIGN_IN_LIMIT replaces the in-memory limiter.
     rateLimit: { enabled: false },
+    plugins: env.DEMO_LOGIN === "on" ? [demoLogin] : [],
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
   });
 
@@ -103,17 +106,33 @@ app.all("*", async (c) => {
   }
   if (!c.env.BETTER_AUTH_SECRET) return c.text("Sign-in unavailable", 503);
   const route = `${c.req.method} ${url.pathname}`;
-  if (url.pathname.startsWith("/api/auth/") && !AUTH_ROUTES.has(route))
+  const demoSignIn =
+    c.env.DEMO_LOGIN === "on" && route === "POST /api/auth/demo-sign-in";
+  if (
+    url.pathname.startsWith("/api/auth/") &&
+    !AUTH_ROUTES.has(route) &&
+    !demoSignIn
+  )
     return c.notFound();
+  // Another website must not be able to sign a visitor in.
+  if (demoSignIn && c.req.header("Origin") !== url.origin)
+    return c.json({ error: "Invalid origin" }, 403);
   // Checked before password hashing, which is the expensive step.
-  if (route === "POST /api/auth/sign-in/email" && c.env.SIGN_IN_LIMIT) {
+  if (
+    (route === "POST /api/auth/sign-in/email" || demoSignIn) &&
+    c.env.SIGN_IN_LIMIT
+  ) {
     const { success } = await c.env.SIGN_IN_LIMIT.limit({
       key: c.req.header("cf-connecting-ip") ?? "unknown",
     });
     if (!success) return c.json({ error: "Too many sign-in attempts" }, 429);
   }
   c.header("Cache-Control", "no-store");
-  if (url.pathname === "/api/college") return c.json({ name: college.name });
+  if (url.pathname === "/api/college")
+    return c.json({
+      name: college.name,
+      demoLogin: c.env.DEMO_LOGIN === "on",
+    });
   const auth = authFor(c.env, college.database, url.origin);
   if (["/api/me", "/api/lab", "/api/draft"].includes(url.pathname)) {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
@@ -147,7 +166,7 @@ async function gradeAll(env: Bindings) {
 export default {
   fetch: app.fetch,
   async scheduled({ cron }, env) {
-    if (cron !== NIGHTLY) return gradeAll(env);
+    if (cron !== HOURLY_RESET) return gradeAll(env);
     if (env.DEMO_RESET === "on") await runSql(env.ACME, resetSql, demoSql);
   },
 } satisfies ExportedHandler<Bindings>;
