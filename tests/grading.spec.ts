@@ -69,6 +69,25 @@ const usage = async () =>
 const limit = (monthly: number) =>
   sql("UPDATE grading_limit SET monthly=?", monthly);
 
+// The app logs every failed grading attempt. Hide the failures these tests
+// cause on purpose, so anything else in the log stands out.
+const realError = console.error;
+const onPurpose = ["Provider offline", "Grading timed out"];
+test.beforeAll(() => {
+  console.error = (...args) => {
+    const [message, cause] = args;
+    if (
+      message === "Grading attempt failed" &&
+      onPurpose.includes(cause?.message)
+    )
+      return;
+    realError(...args);
+  };
+});
+test.afterAll(() => {
+  console.error = realError;
+});
+
 test.beforeEach(async () => {
   platform = await getPlatformProxy<{ ACME: D1Database }>({ persist: false });
   db = platform.env.ACME;
