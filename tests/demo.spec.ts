@@ -57,7 +57,7 @@ test("faculty can switch assignments from the sidebar", async ({ page }) => {
     .click();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await sidebar
-    .getByRole("button", { name: /Count words.*Result released/ })
+    .getByRole("button", { name: /Count words.*Marks are out/ })
     .click();
   await expect(page.getByText("10/10 · 100%")).toBeVisible();
 });
@@ -74,6 +74,6 @@ test("faculty can retry the flagged demo submission", async ({ page }) => {
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("10/10 · 100%")).toBeVisible({ timeout: 10000 });
   await expect(
-    page.getByRole("button", { name: /Square an integer.*Ready to release/ }),
+    page.getByRole("button", { name: /Square an integer.*Ready to share/ }),
   ).toBeVisible();
 });
