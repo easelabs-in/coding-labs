@@ -4,6 +4,7 @@ import { gradePending } from "./grading";
 import { runSql } from "./reset";
 import { hashDemoPassword, verifyDemoPassword } from "./demo-password";
 import { demoLogin } from "./demo-login";
+import { passcodeGate } from "./passcode";
 import resetSql from "../db/demo-reset.sql";
 import demoSql from "../db/demo.sql";
 import { Hono } from "hono";
@@ -22,6 +23,8 @@ type Bindings = {
   DEMO_RESET?: string;
   DEMO_PASSWORDS?: string;
   DEMO_LOGIN?: string;
+  DEMO_GATE?: string;
+  DEMO_PASSCODE?: string;
 };
 
 // Must match a cron in wrangler.demo.jsonc.
@@ -90,6 +93,10 @@ app.all("*", async (c) => {
   if (url.protocol === "http:" && !url.hostname.endsWith(".localhost")) {
     url.protocol = "https:";
     return c.redirect(url.href, 308);
+  }
+  if (c.env.DEMO_GATE === "on") {
+    const blocked = await passcodeGate(c.req.raw, c.env);
+    if (blocked) return blocked;
   }
   if (!url.pathname.startsWith("/api/")) {
     const asset = await c.env.ASSETS.fetch(c.req.raw);

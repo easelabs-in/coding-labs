@@ -8,6 +8,7 @@ import { hashDemoPassword } from "../worker/demo-password";
 
 const origin = "https://dojo.easelabs.in";
 const password = "only-used-by-this-test";
+const passcode = "only-used-by-this-test-too";
 const demo = readFileSync("db/demo.sql", "utf8");
 // Wiped by db/demo-reset.sql, or listed here on purpose.
 const kept = ["account", "grading_limit", "members", "user"];
@@ -19,12 +20,43 @@ const server = createTestHarness({
   workers: [
     {
       configPath: "wrangler.demo.jsonc",
-      secrets: { BETTER_AUTH_SECRET: "test-secret-".repeat(4) },
+      secrets: {
+        BETTER_AUTH_SECRET: "test-secret-".repeat(4),
+        DEMO_PASSCODE: passcode,
+      },
     },
   ],
 });
 type Env = { ACME: D1Database; REGISTRY: D1Database };
 const worker = () => server.getWorker<Env>();
+const enter = (guess: string, ip = "10.0.9.1", from = origin) =>
+  worker().fetch(origin + "/passcode", {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Origin: from,
+      "cf-connecting-ip": ip,
+    },
+    body: new URLSearchParams({ passcode: guess }).toString(),
+  });
+// The pass cookie, sent by every request from a visitor who is in.
+let pass: string;
+const visit = (
+  path: string,
+  init: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+  } = {},
+) =>
+  worker().fetch(origin + path, {
+    ...init,
+    headers: {
+      ...init.headers,
+      Cookie: [pass, init.headers?.Cookie].filter(Boolean).join("; "),
+    },
+  });
 let db: D1Database;
 
 test.beforeAll(async () => {
@@ -36,11 +68,12 @@ test.beforeAll(async () => {
   const hash = await hashDemoPassword(password);
   await runSql(env.REGISTRY, registrySql);
   await runSql(db, accountSql({ student: hash, faculty: hash }), demo);
+  pass = (await enter(passcode)).headers.getSetCookie()[0].split(";")[0];
 });
 test.afterAll(() => server.close());
 
 const signIn = (ip: string, secret = password) =>
-  worker().fetch(origin + "/api/auth/sign-in/email", {
+  visit("/api/auth/sign-in/email", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -62,8 +95,57 @@ test("HTTP redirects to HTTPS and unknown hosts are rejected", async () => {
   expect(unknown.status).toBe(404);
 });
 
+test("nothing loads without the passcode", async () => {
+  for (const path of ["/", "/practice.js", "/sw.js", "/python/pyodide.mjs"]) {
+    const response = await worker().fetch(origin + path);
+    expect(response.status, path).toBe(401);
+    expect(await response.text(), path).toContain("This demo is private");
+  }
+  for (const path of ["/api/college", "/api/lab", "/api/auth/get-session"])
+    expect((await worker().fetch(origin + path)).status, path).toBe(401);
+  const signedIn = await worker().fetch(origin + "/api/auth/demo-sign-in", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: origin },
+    body: JSON.stringify({ role: "student" }),
+  });
+  expect(signedIn.status).toBe(401);
+});
+
+test("only the right passcode gives a pass, and it cannot be forged", async () => {
+  const wrong = await enter("wrong", "10.0.9.2");
+  expect(wrong.status).toBe(401);
+  expect(wrong.headers.getSetCookie()).toEqual([]);
+  expect(
+    (await enter(passcode, "10.0.9.2", "https://example.com")).status,
+  ).toBe(403);
+  const right = await enter(passcode, "10.0.9.2");
+  expect(right.status).toBe(303);
+  expect(right.headers.getSetCookie()[0]).toMatch(
+    /^__Host-dojo_pass=.+; Path=\/; Max-Age=604800; HttpOnly; Secure; SameSite=Lax$/,
+  );
+  const [name, value] = pass.split("=");
+  const [expires, signature] = value.split(".");
+  for (const forged of [
+    `${Number(expires) + 1}.${signature}`,
+    `${expires}.${"0".repeat(64)}`,
+    "",
+  ]) {
+    const response = await worker().fetch(origin + "/api/college", {
+      headers: { Cookie: `${name}=${forged}` },
+    });
+    expect(response.status, forged).toBe(401);
+  }
+});
+
+test("passcode tries are limited for each address", async () => {
+  const statuses = [];
+  for (let i = 0; i < 12; i++)
+    statuses.push((await enter("wrong", "10.0.9.3")).status);
+  expect(statuses).toEqual([...Array(10).fill(401), 429, 429]);
+});
+
 test("visitors see the Dojo Labs name", async () => {
-  const response = await worker().fetch(origin + "/api/college");
+  const response = await visit("/api/college");
   expect(await response.json()).toEqual({ name: "Dojo Labs", demoLogin: true });
 });
 
@@ -75,7 +157,7 @@ test("only sign-in, sign-out and session are open", async () => {
     .map((value) => value.split(";")[0])
     .join("; ");
   const call = (path: string, body?: object) =>
-    worker().fetch(origin + "/api/auth/" + path, {
+    visit("/api/auth/" + path, {
       method: body ? "POST" : "GET",
       headers: {
         Cookie: cookie,
@@ -104,7 +186,7 @@ test("only sign-in, sign-out and session are open", async () => {
 
 test("one click signs in as a student or faculty, and nothing else", async () => {
   const demo = (role: string, ip: string, from = origin) =>
-    worker().fetch(origin + "/api/auth/demo-sign-in", {
+    visit("/api/auth/demo-sign-in", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -120,7 +202,7 @@ test("one click signs in as a student or faculty, and nothing else", async () =>
       .getSetCookie()
       .map((value) => value.split(";")[0])
       .join("; ");
-    const lab = await worker().fetch(origin + "/api/lab", {
+    const lab = await visit("/api/lab", {
       headers: { Cookie: cookie },
     });
     expect(((await lab.json()) as { role: string }).role).toBe(role);
