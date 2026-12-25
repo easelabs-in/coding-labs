@@ -253,7 +253,7 @@ export function useDraft(scope: DraftScope, starter: string) {
       latest.current();
     });
     const run = () => latest.current();
-    const poll = window.setInterval(run, 3000);
+    const poll = window.setInterval(run, 15000);
     window.addEventListener("online", run);
     window.addEventListener("offline", render);
     return () => {
