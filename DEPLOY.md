@@ -13,7 +13,9 @@ The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. Deploy by hand f
 | Rate limit | 10 sign-in attempts per minute for each IP address, per Cloudflare location |
 | Secret | `BETTER_AUTH_SECRET` |
 
-The account needs Workers Paid. Password hashing needs more CPU time than the free plan allows. The API token needs Workers Scripts Edit, D1 Edit, Account Settings Read, and Workers Routes Edit on `easelabs.in` only.
+The demo is set up for the free Workers plan, which allows 10 ms of CPU time for each request. To fit, it checks passwords with salted SHA-256 (`DEMO_PASSWORDS`) instead of the slow default. This is safe only for the long random passwords from `pnpm demo seed`. A site with real accounts needs Workers Paid and the default. The free plan's daily limits are shared by every app in the account.
+
+The API token needs Workers Scripts Edit, D1 Edit, Account Settings Read, and Workers Routes Edit on `easelabs.in` only.
 
 ## First deploy
 

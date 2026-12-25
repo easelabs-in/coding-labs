@@ -1,9 +1,9 @@
 // Seeds or wipes the database behind wrangler.demo.jsonc. See DEPLOY.md.
-import { hashPassword } from "better-auth/crypto";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { accountSql, registrySql } from "./demo-sql.mjs";
+import { hashDemoPassword } from "../worker/demo-password.ts";
 
 const [command, target] = process.argv.slice(2);
 if (
@@ -42,7 +42,7 @@ else {
   };
   const hashes = {};
   for (const [role, password] of Object.entries(passwords))
-    hashes[role] = await hashPassword(password);
+    hashes[role] = await hashDemoPassword(password);
   // Saved first, so a failed run never leaves unknown passwords online.
   const file = ".env.demo-passwords" + (target === "--local" ? ".local" : "");
   writeFileSync(
