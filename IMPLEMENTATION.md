@@ -7,7 +7,7 @@ Build one Python assignment from publication to grading. Prove two colleges can 
 - [x] Set up pnpm, React, Vite, TanStack Router and Query, UI SDK, and a Cloudflare Worker. Use Effect for backend logic. Start with Hono for HTTP.
 - [x] Seed two local subdomains, one central D1 registry and one D1 database per college. Use fictional data.
 - [x] Resolve the college by hostname before Better Auth email login. Reject unknown hosts. Test that college A's session cannot read college B's records.
-- [ ] Verify a deployed Worker can reach a newly provisioned database.
+- [x] Verify a deployed Worker can reach a newly provisioned database.
 
 ## 2. Ship the first demo
 
