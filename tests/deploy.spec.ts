@@ -155,7 +155,7 @@ test("the every minute timer grades waiting work", async () => {
     .toBe(10);
 });
 
-test("the nightly timer wipes demo work and keeps accounts", async () => {
+test("the hourly timer wipes demo work and keeps accounts", async () => {
   await db.batch(
     [
       "INSERT INTO release_rules VALUES ('Batch A','reverse','immediate')",
@@ -166,7 +166,7 @@ test("the nightly timer wipes demo work and keeps accounts", async () => {
       "UPDATE labs SET deadline=0",
     ].map((sql) => db.prepare(sql)),
   );
-  await worker().scheduled({ cron: "0 0 * * *" });
+  await worker().scheduled({ cron: "0 * * * *" });
   await expect.poll(() => count("release_rules")).toBe(0);
   for (const table of [
     "session",

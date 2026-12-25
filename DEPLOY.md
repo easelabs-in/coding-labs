@@ -9,7 +9,7 @@ The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. Deploy by hand f
 | Worker | `dojo-demo` |
 | D1 databases | `dojo-demo-registry`, `dojo-demo-acme` |
 | Custom domain | `dojo.easelabs.in` (Cloudflare adds the DNS record and certificate) |
-| Cron Triggers | Every minute for grading. `0 0 * * *` (05:30 IST) for the reset |
+| Cron Triggers | Every minute for grading. `0 * * * *` (every hour) for the reset |
 | Rate limit | 10 sign-in attempts per minute for each IP address, per Cloudflare location |
 | Secret | `BETTER_AUTH_SECRET` |
 
@@ -57,7 +57,7 @@ Steps 2 and 3 also show that the Worker reaches a newly created database.
 
 ## Reset
 
-The demo wipes itself every night. To wipe it now:
+The demo wipes itself every hour, which also signs everyone out. To wipe it now:
 
 ```sh
 pnpm demo reset --remote

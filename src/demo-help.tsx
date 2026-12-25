@@ -48,7 +48,7 @@ export function DemoHelp() {
           ))}
           {signIn.error && <p role="alert">{signIn.error.message}</p>}
           <small>
-            Shared demo. Others can see your work. It resets every night.
+            Shared demo. Others can see your work. It resets every hour.
           </small>
         </section>
       )}

@@ -24,8 +24,8 @@ type Bindings = {
   DEMO_LOGIN?: string;
 };
 
-// 05:30 in India. Must match a cron in wrangler.demo.jsonc.
-const NIGHTLY = "0 0 * * *";
+// Must match a cron in wrangler.demo.jsonc.
+const HOURLY_RESET = "0 * * * *";
 const COLLEGE_BINDINGS = ["ACME", "NORTH", "SOUTH"] as const;
 const isCollegeBinding = (
   name: string,
@@ -166,7 +166,7 @@ async function gradeAll(env: Bindings) {
 export default {
   fetch: app.fetch,
   async scheduled({ cron }, env) {
-    if (cron !== NIGHTLY) return gradeAll(env);
+    if (cron !== HOURLY_RESET) return gradeAll(env);
     if (env.DEMO_RESET === "on") await runSql(env.ACME, resetSql, demoSql);
   },
 } satisfies ExportedHandler<Bindings>;
