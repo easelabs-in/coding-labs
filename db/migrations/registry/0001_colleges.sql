@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS colleges (
+  hostname TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  binding TEXT NOT NULL UNIQUE
+);
