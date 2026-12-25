@@ -41,6 +41,10 @@ Sign-in answers `503` until the secret is set.
 
 `pnpm demo seed` writes new passwords to `.env.demo-passwords`. Git ignores it. Share them privately. Running it again replaces both passwords and signs everyone out.
 
+## One-click sign-in
+
+`DEMO_LOGIN` adds a **Try demo** button that signs anyone in as the student or the faculty member, without a password. Visitors share those two accounts. Remove the setting and publish again to close the demo to people without a password.
+
 ## Check the live site
 
 1. `https://dojo.easelabs.in` loads and `http://` redirects to it.

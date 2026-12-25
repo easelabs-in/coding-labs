@@ -1,6 +1,7 @@
 import { LogIn, LogOut, Sun, Moon } from "lucide-react";
 import * as React from "react";
 import { Workspace } from "./lab";
+import { DemoHelp } from "./demo-help";
 import { createRoot } from "react-dom/client";
 import {
   createRootRoute,
@@ -26,7 +27,7 @@ const client = new QueryClient({
 async function read(path: string) {
   const response = await fetch(path);
   if (!response.ok) throw new Error("Could not load college");
-  return response.json() as Promise<{ name: string }>;
+  return response.json() as Promise<{ name: string; demoLogin?: boolean }>;
 }
 
 function College() {
@@ -161,6 +162,7 @@ function College() {
           </div>
         )}
       </section>
+      {college.data?.demoLogin && <DemoHelp />}
       <footer className="app-footer">
         <span className="brand">
           Dojo Labs{" "}

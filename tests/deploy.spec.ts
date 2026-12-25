@@ -64,7 +64,7 @@ test("HTTP redirects to HTTPS and unknown hosts are rejected", async () => {
 
 test("visitors see the Dojo Labs name", async () => {
   const response = await worker().fetch(origin + "/api/college");
-  expect(await response.json()).toEqual({ name: "Dojo Labs" });
+  expect(await response.json()).toEqual({ name: "Dojo Labs", demoLogin: true });
 });
 
 test("only sign-in, sign-out and session are open", async () => {
@@ -100,6 +100,34 @@ test("only sign-in, sign-out and session are open", async () => {
   expect((await call("get-session")).status).toBe(200);
   expect((await call("sign-out", {})).status).toBe(200);
   expect((await signIn("10.0.0.1")).status).toBe(200);
+});
+
+test("one click signs in as a student or faculty, and nothing else", async () => {
+  const demo = (role: string, ip: string, from = origin) =>
+    worker().fetch(origin + "/api/auth/demo-sign-in", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: from,
+        "cf-connecting-ip": ip,
+      },
+      body: JSON.stringify({ role }),
+    });
+  for (const role of ["student", "faculty"]) {
+    const response = await demo(role, "10.0.1.1");
+    expect(response.status, role).toBe(200);
+    const cookie = response.headers
+      .getSetCookie()
+      .map((value) => value.split(";")[0])
+      .join("; ");
+    const lab = await worker().fetch(origin + "/api/lab", {
+      headers: { Cookie: cookie },
+    });
+    expect(((await lab.json()) as { role: string }).role).toBe(role);
+  }
+  expect((await demo("admin", "10.0.1.1")).status).toBe(400);
+  const elsewhere = await demo("student", "10.0.1.1", "https://example.com");
+  expect(elsewhere.status).toBe(403);
 });
 
 test("sign-in attempts are limited for each address", async () => {
