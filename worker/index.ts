@@ -49,6 +49,36 @@ const resolveCollege = (env: Bindings, hostname: string) =>
     return { name: row.name, database: env[row.binding] };
   });
 
+const createAuth = (env: Bindings, database: D1Database, origin: string) =>
+  betterAuth({
+    baseURL: origin,
+    secret: env.BETTER_AUTH_SECRET,
+    database,
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      // Without this, Better Auth uses its slow default.
+      ...(env.DEMO_PASSWORDS === "fast" && {
+        password: { hash: hashDemoPassword, verify: verifyDemoPassword },
+      }),
+    },
+    // SIGN_IN_LIMIT replaces the in-memory limiter.
+    rateLimit: { enabled: false },
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+  });
+
+// Building Better Auth costs more CPU than a request may use on the free plan,
+// so each college database keeps its own instance for as long as the Worker runs.
+const instances = new WeakMap<D1Database, ReturnType<typeof createAuth>>();
+function authFor(env: Bindings, database: D1Database, origin: string) {
+  let auth = instances.get(database);
+  if (!auth || auth.options.baseURL !== origin) {
+    auth = createAuth(env, database, origin);
+    instances.set(database, auth);
+  }
+  return auth;
+}
+
 const app = new Hono<{ Bindings: Bindings }>();
 app.all("*", async (c) => {
   const url = new URL(c.req.url);
@@ -82,24 +112,9 @@ app.all("*", async (c) => {
     });
     if (!success) return c.json({ error: "Too many sign-in attempts" }, 429);
   }
-  const auth = betterAuth({
-    baseURL: url.origin,
-    secret: c.env.BETTER_AUTH_SECRET,
-    database: college.database,
-    emailAndPassword: {
-      enabled: true,
-      disableSignUp: true,
-      // Without this, Better Auth uses its slow default.
-      ...(c.env.DEMO_PASSWORDS === "fast" && {
-        password: { hash: hashDemoPassword, verify: verifyDemoPassword },
-      }),
-    },
-    // SIGN_IN_LIMIT above replaces the in-memory limiter.
-    rateLimit: { enabled: false },
-    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
-  });
   c.header("Cache-Control", "no-store");
   if (url.pathname === "/api/college") return c.json({ name: college.name });
+  const auth = authFor(c.env, college.database, url.origin);
   if (["/api/me", "/api/lab", "/api/draft"].includes(url.pathname)) {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return c.json({ error: "Sign in required" }, 401);
