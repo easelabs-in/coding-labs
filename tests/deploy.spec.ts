@@ -62,6 +62,11 @@ test("HTTP redirects to HTTPS and unknown hosts are rejected", async () => {
   expect(unknown.status).toBe(404);
 });
 
+test("visitors see the Dojo Labs name", async () => {
+  const response = await worker().fetch(origin + "/api/college");
+  expect(await response.json()).toEqual({ name: "Dojo Labs" });
+});
+
 test("only sign-in, sign-out and session are open", async () => {
   const signedIn = await signIn("10.0.0.1");
   expect(signedIn.status).toBe(200);
