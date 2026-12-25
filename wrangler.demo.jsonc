@@ -10,11 +10,13 @@
   // Every minute: waiting grading. Every hour: wipe and reseed the demo.
   "triggers": { "crons": ["* * * * *", "0 * * * *"] },
   // "fast" is only for the random passwords made by `pnpm demo seed`.
-  // DEMO_LOGIN lets anyone sign in with one click.
+  // DEMO_GATE asks every visitor for the DEMO_PASSCODE secret.
+  // DEMO_LOGIN then lets them sign in with one click.
   "vars": {
     "DEMO_RESET": "on",
     "DEMO_PASSWORDS": "fast",
     "DEMO_LOGIN": "on",
+    "DEMO_GATE": "on",
   },
   // Sign-in attempts per IP address, counted per Cloudflare location.
   "ratelimits": [

@@ -4,14 +4,14 @@ The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. GitHub publishes
 
 ## Cloud resources
 
-| Resource | Name |
-| --- | --- |
-| Worker | `dojo-demo` |
-| D1 databases | `dojo-demo-registry`, `dojo-demo-acme` |
-| Custom domain | `dojo.easelabs.in` (Cloudflare adds the DNS record and certificate) |
-| Cron Triggers | Every minute for grading. `0 * * * *` (every hour) for the reset |
-| Rate limit | 10 sign-in attempts per minute for each IP address. Cloudflare counts loosely, so more can get through |
-| Secret | `BETTER_AUTH_SECRET` |
+| Resource      | Name                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| Worker        | `dojo-demo`                                                                                            |
+| D1 databases  | `dojo-demo-registry`, `dojo-demo-acme`                                                                 |
+| Custom domain | `dojo.easelabs.in` (Cloudflare adds the DNS record and certificate)                                    |
+| Cron Triggers | Every minute for grading. `0 * * * *` (every hour) for the reset                                       |
+| Rate limit    | 10 sign-in attempts per minute for each IP address. Cloudflare counts loosely, so more can get through |
+| Secrets       | `BETTER_AUTH_SECRET`, `DEMO_PASSCODE`                                                                  |
 
 The demo is set up for the free Workers plan, which allows 10 ms of CPU time for each request. To fit, it checks passwords with salted SHA-256 (`DEMO_PASSWORDS`) instead of the slow default. This is safe only for the long random passwords from `pnpm demo seed`. A site with real accounts needs Workers Paid and the default. The free plan's daily limits are shared by every app in the account.
 
@@ -45,17 +45,29 @@ pnpm exec wrangler deploy -c wrangler.demo.jsonc
 openssl rand -hex 32 | pnpm exec wrangler secret put BETTER_AUTH_SECRET -c wrangler.demo.jsonc
 ```
 
-Sign-in answers `503` until the secret is set.
+Then set the passcode (see below). The site answers `503` until both secrets are set.
 
 `pnpm demo seed` writes new passwords to `.env.demo-passwords`. Git ignores it. Share them privately. Running it again replaces both passwords and signs everyone out.
 
+## Passcode
+
+`DEMO_GATE` asks every visitor for one shared passcode before anything loads. A browser that enters it is let in for 7 days. Use a long random passcode and share it privately.
+
+Set or change it with:
+
+```sh
+pnpm exec wrangler secret put DEMO_PASSCODE -c wrangler.demo.jsonc
+```
+
+Changing it asks everyone for the new one at once.
+
 ## One-click sign-in
 
-`DEMO_LOGIN` adds a **Try demo** button that signs anyone in as the student or the faculty member, without a password. Visitors share those two accounts. Remove the setting and publish again to close the demo to people without a password.
+`DEMO_LOGIN` adds a **Try demo** button that signs anyone in as the student or the faculty member, without a password. Visitors share those two accounts. Only people who entered the passcode can reach it.
 
 ## Check the live site
 
-1. `https://dojo.easelabs.in` loads and `http://` redirects to it.
+1. `https://dojo.easelabs.in` asks for the passcode, then loads. `http://` redirects to it.
 2. Sign in as the student. Run a sample and run with typed input.
 3. Submit **Reverse a line**. It is graded.
 4. Sign in as faculty. Share the marks. The student sees them.
