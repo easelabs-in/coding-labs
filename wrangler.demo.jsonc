@@ -25,18 +25,18 @@
     "binding": "ASSETS",
     "run_worker_first": true,
   },
-  // Replace the zero IDs with the real ones after creating the databases.
+  // Database IDs are not secrets. Access needs a Cloudflare token.
   "d1_databases": [
     {
       "binding": "REGISTRY",
       "database_name": "dojo-demo-registry",
-      "database_id": "00000000-0000-4000-8000-000000000011",
+      "database_id": "8f42c62d-c6e0-4e39-957d-7bc51714c5d0",
       "migrations_dir": "db/migrations/registry",
     },
     {
       "binding": "ACME",
       "database_name": "dojo-demo-acme",
-      "database_id": "00000000-0000-4000-8000-000000000012",
+      "database_id": "4214a4f9-de5d-4690-9510-b9ca7478e5e8",
       "migrations_dir": "db/migrations/college",
     },
   ],
