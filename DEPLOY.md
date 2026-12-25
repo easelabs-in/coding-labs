@@ -1,6 +1,6 @@
-# Deploy the ACME demo
+# Deploy the Dojo Labs demo
 
-The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. Deploy by hand from `main`. NORTH and SOUTH stay local.
+The demo runs at `dojo.easelabs.in` from `wrangler.demo.jsonc`. Deploy by hand from `main`. NORTH and SOUTH stay local. The site shows the name Dojo Labs. `acme` in the database and binding names is internal.
 
 ## Cloud resources
 
