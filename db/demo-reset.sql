@@ -2,6 +2,7 @@
 -- Child tables come first. Every new table belongs here or in the kept list in tests/deploy.spec.ts.
 DELETE FROM session;
 DELETE FROM verification;
+DELETE FROM drafts;
 DELETE FROM score_reviews;
 DELETE FROM exclusions;
 DELETE FROM release_rules;

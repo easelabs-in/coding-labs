@@ -129,6 +129,7 @@ test("the nightly timer wipes demo work and keeps accounts", async () => {
       "INSERT INTO exclusions VALUES ('Batch A','reverse',0,'faculty',0)",
       "INSERT INTO score_reviews VALUES ('Batch A','reverse','student',0)",
       "INSERT INTO verification VALUES ('v','a','b',0,0,0)",
+      "INSERT INTO drafts(batch,lab_id,student,editor,source) VALUES ('Batch A','reverse','student','tab','x')",
       "UPDATE labs SET deadline=0",
     ].map((sql) => db.prepare(sql)),
   );
@@ -139,6 +140,7 @@ test("the nightly timer wipes demo work and keeps accounts", async () => {
     "verification",
     "exclusions",
     "score_reviews",
+    "drafts",
   ])
     expect(await count(table), table).toBe(0);
   // The seed is back: three labs, two submissions and fresh deadlines.
