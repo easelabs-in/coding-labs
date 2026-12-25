@@ -63,7 +63,7 @@ A failed attempt is retried after 2, 10 and 30 seconds, at the earliest. An atte
 
 **How queued work resumes locally:** the queue is stored in D1. It runs after a submission, a faculty retry and every signed-in load of a lab, including the 4 second refresh of an open page. If every page is closed, work waits until someone in that college opens one. Restarting `pnpm dev` keeps the queue.
 
-**A deployed version still needs:** a Cron Trigger or Queue that runs the queue for every college without page visits, a real provider behind `worker/provider.ts` and a way for platform admins to set limits. Long provider calls may also need a Queue consumer, because a Worker can stop background work shortly after it responds.
+The [deployed demo](DEPLOY.md) also runs the queue every minute, without page visits. **A production version still needs:** a real provider behind `worker/provider.ts` and a way for platform admins to set limits. Long provider calls may also need a Queue consumer, because a Worker can stop background work shortly after it responds.
 
 The limit is 1000 graded submissions per college per UTC month. Each submission is counted once, when it is graded. To try the pause, stop the server, set the limit and start again:
 

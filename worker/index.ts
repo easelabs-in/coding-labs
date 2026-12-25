@@ -1,5 +1,9 @@
 import { labRequest } from "./lab";
 import { draftRequest } from "./drafts";
+import { gradePending } from "./grading";
+import { runSql } from "./reset";
+import resetSql from "../db/demo-reset.sql";
+import demoSql from "../db/demo.sql";
 import { Hono } from "hono";
 import { betterAuth } from "better-auth";
 import { Effect } from "effect";
@@ -11,7 +15,24 @@ type Bindings = {
   SOUTH: D1Database;
   BETTER_AUTH_SECRET: string;
   ASSETS: Fetcher;
+  // Set only by wrangler.demo.jsonc.
+  SIGN_IN_LIMIT?: RateLimit;
+  DEMO_RESET?: string;
 };
+
+// 05:30 in India. Must match a cron in wrangler.demo.jsonc.
+const NIGHTLY = "0 0 * * *";
+const COLLEGE_BINDINGS = ["ACME", "NORTH", "SOUTH"] as const;
+const isCollegeBinding = (
+  name: string,
+): name is (typeof COLLEGE_BINDINGS)[number] =>
+  (COLLEGE_BINDINGS as readonly string[]).includes(name);
+// The only Better Auth routes the app uses. Others could change a shared account.
+const AUTH_ROUTES = new Set([
+  "POST /api/auth/sign-in/email",
+  "POST /api/auth/sign-out",
+  "GET /api/auth/get-session",
+]);
 
 const resolveCollege = (env: Bindings, hostname: string) =>
   Effect.gen(function* () {
@@ -22,13 +43,7 @@ const resolveCollege = (env: Bindings, hostname: string) =>
         .bind(hostname)
         .first<{ name: string; binding: string }>(),
     );
-    if (
-      !row ||
-      (row.binding !== "ACME" &&
-        row.binding !== "NORTH" &&
-        row.binding !== "SOUTH")
-    )
-      return null;
+    if (!row || !isCollegeBinding(row.binding)) return null;
     return { name: row.name, database: env[row.binding] };
   });
 
@@ -37,6 +52,10 @@ app.all("*", async (c) => {
   const url = new URL(c.req.url);
   const college = await Effect.runPromise(resolveCollege(c.env, url.hostname));
   if (!college) return c.text("Unknown college", 404);
+  if (url.protocol === "http:" && !url.hostname.endsWith(".localhost")) {
+    url.protocol = "https:";
+    return c.redirect(url.href, 308);
+  }
   if (!url.pathname.startsWith("/api/")) {
     const asset = await c.env.ASSETS.fetch(c.req.raw);
     const response = new Response(asset.body, asset);
@@ -51,11 +70,24 @@ app.all("*", async (c) => {
     return response;
   }
   if (!c.env.BETTER_AUTH_SECRET) return c.text("Sign-in unavailable", 503);
+  const route = `${c.req.method} ${url.pathname}`;
+  if (url.pathname.startsWith("/api/auth/") && !AUTH_ROUTES.has(route))
+    return c.notFound();
+  // Checked before password hashing, which is the expensive step.
+  if (route === "POST /api/auth/sign-in/email" && c.env.SIGN_IN_LIMIT) {
+    const { success } = await c.env.SIGN_IN_LIMIT.limit({
+      key: c.req.header("cf-connecting-ip") ?? "unknown",
+    });
+    if (!success) return c.json({ error: "Too many sign-in attempts" }, 429);
+  }
   const auth = betterAuth({
     baseURL: url.origin,
     secret: c.env.BETTER_AUTH_SECRET,
     database: college.database,
     emailAndPassword: { enabled: true, disableSignUp: true },
+    // SIGN_IN_LIMIT above replaces the in-memory limiter.
+    rateLimit: { enabled: false },
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
   });
   c.header("Cache-Control", "no-store");
   if (url.pathname === "/api/college") return c.json({ name: college.name });
@@ -77,4 +109,21 @@ app.all("*", async (c) => {
   if (url.pathname.startsWith("/api/auth/")) return auth.handler(c.req.raw);
   return c.notFound();
 });
-export default app;
+
+// Grading otherwise resumes only when someone loads a page.
+async function gradeAll(env: Bindings) {
+  const { results } = await env.REGISTRY.prepare(
+    "SELECT binding FROM colleges",
+  ).all<{ binding: string }>();
+  for (const { binding } of results)
+    if (isCollegeBinding(binding) && env[binding])
+      await gradePending(env[binding]);
+}
+
+export default {
+  fetch: app.fetch,
+  async scheduled({ cron }, env) {
+    if (cron !== NIGHTLY) return gradeAll(env);
+    if (env.DEMO_RESET === "on") await runSql(env.ACME, resetSql, demoSql);
+  },
+} satisfies ExportedHandler<Bindings>;

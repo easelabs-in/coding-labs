@@ -8,7 +8,8 @@
     "dev": "pnpm run setup && pnpm build && wrangler dev --local --persist-to .wrangler/demo",
     "reset": "node scripts/setup.mjs --reset",
     "test": "node scripts/setup.mjs --test && pnpm build && playwright test",
-    "setup": "node scripts/setup.mjs"
+    "setup": "node scripts/setup.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
