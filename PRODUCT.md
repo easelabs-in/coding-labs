@@ -35,7 +35,7 @@ Platform admins sign in separately. Each college account belongs to one college.
 ## Drafts and deadlines
 
 - Allow one active editor per student per assignment. Taking over on another device makes the old editor read-only. Keep unsynced work there for copying.
-- Students can edit and practice offline. Show “Saved locally only”, “Syncing” or “Saved to server”. Sync automatically on reconnect.
+- Students can edit and practice offline. Show “Device only”, “Syncing” or “Synced”. Show “Synced” only after the server confirms that exact text. Sync automatically on reconnect.
 - Students submit all problems together once. Confirm receipt immediately. Grade in the background.
 - At the deadline, submit the latest server-saved drafts automatically. Warn students that local-only changes are excluded. Students who never started receive zero.
 - Faculty can reopen an individual submission. Keep the original and record the reason. After the deadline, require a new deadline and apply the same automatic submission rule.

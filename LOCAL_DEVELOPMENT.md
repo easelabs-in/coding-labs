@@ -25,7 +25,7 @@ Setup adds missing tables and demo records on startup. Existing deadlines, submi
 ## Try one lab
 
 1. Open **Reverse a line** as the student.
-2. As the student, run the sample. Try **Run with input** and enter `Labs`. Edit the code and refresh to restore the local draft.
+2. As the student, run the sample. Try **Run with input** and enter `Labs`. Edit the code, wait for **Synced** and refresh to restore the draft.
 3. Submit `print(input()[::-1].lower())` once. The server saves it, then grades it in the background.
 4. As faculty, check the 3/10 score. The sample passes. The hidden test fails because the code changes uppercase letters to lowercase.
 5. Change 3/10 to 5/10. Explain why, select **Change score**, then **Share marks now**.
@@ -34,6 +34,20 @@ Setup adds missing tables and demo records on startup. Existing deadlines, submi
 Practice runs real Python in a browser worker. Only run code you trust. For **Reverse a line**, grading compares recorded output for four demo programs. Removing `.lower()` earns 10/10. Echoing input with `print(input())` or omitting the newline with `print(input()[::-1], end='')` earns zero. Other programs need faculty review and stay ungraded. To try a faculty retry, open **Square an integer** and select **Try again**.
 
 If your demo data is from an earlier version, its **Square an integer** submission is graded on the first page load. Reset to see it flagged.
+
+## Drafts
+
+Each draft is saved in the browser and, about a second after typing stops, in the college's D1 database. The student sees one of these labels:
+
+| Label | Meaning |
+| --- | --- |
+| Device only | The latest text is only in this browser |
+| Syncing | A save is in progress |
+| Synced | The server confirmed this exact text |
+
+Only one tab or device can edit an assignment. Open the same assignment in a second browser profile as the student: it is read-only until you select **Code here instead**. The first one then turns read-only and keeps any text that had not synced, so it can be copied. Saves stop after submission or the deadline. Faculty cannot read drafts.
+
+To try offline editing, open an assignment, give the page a moment to download Python, then stop the server or go offline in browser developer tools. Editing and practice keep working and the draft syncs on reconnect. A service worker keeps the Python files. Reloading the page still needs a connection. Submitting does too.
 
 ## Grading queue
 
@@ -75,7 +89,7 @@ Faculty can select **Skip this test** on a published assignment. The test stops 
 
 ## Reset
 
-Stop the server and run `pnpm reset` to recreate the ACME database and its local registry. Start again with `pnpm dev`. Drafts stay in browser storage. Clear site data to remove them.
+Stop the server and run `pnpm reset` to recreate the ACME database and its local registry. Start again with `pnpm dev`. Server drafts are removed. Browser copies stay. Clear site data to remove them.
 
 ## Test
 
@@ -84,4 +98,4 @@ pnpm exec playwright install chromium --only-shell
 pnpm test
 ```
 
-Tests use separate local databases. They cover college isolation, the full lab walkthrough and the grading queue rules. The same commands run on pull requests.
+Tests use separate local databases. They cover college isolation, the full lab walkthrough, the grading queue rules and draft sync. The same commands run on pull requests.

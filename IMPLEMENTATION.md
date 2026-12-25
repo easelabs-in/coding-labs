@@ -20,7 +20,7 @@ Build one Python assignment from publication to grading. Prove two colleges can 
 
 ## 3. Make submissions reliable
 
-- [ ] Show local, syncing and server-saved states. Allow one editor. Preserve offline drafts for manual recovery.
+- [x] Show local, syncing and server-saved states. Allow one editor. Preserve offline drafts for manual recovery.
 - [ ] Auto-submit the latest server draft at the deadline. Test simultaneous manual submission. Record zero for students who never started.
 - [ ] Support reopening with a reason, personal deadlines and late enrollment.
 - [x] Grade in the background behind a provider interface. Pause at the monthly college limit. Retry service failures three times, then flag for review.

@@ -1,4 +1,5 @@
 import { labRequest } from "./lab";
+import { draftRequest } from "./drafts";
 import { Hono } from "hono";
 import { betterAuth } from "better-auth";
 import { Effect } from "effect";
@@ -58,7 +59,7 @@ app.all("*", async (c) => {
   });
   c.header("Cache-Control", "no-store");
   if (url.pathname === "/api/college") return c.json({ name: college.name });
-  if (url.pathname === "/api/me" || url.pathname === "/api/lab") {
+  if (["/api/me", "/api/lab", "/api/draft"].includes(url.pathname)) {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return c.json({ error: "Sign in required" }, 401);
     if (url.pathname === "/api/lab")
@@ -66,6 +67,10 @@ app.all("*", async (c) => {
         labRequest(college.database, session.user.id, c.req.raw, (task) =>
           c.executionCtx.waitUntil(task),
         ),
+      );
+    if (url.pathname === "/api/draft")
+      return Effect.runPromise(
+        draftRequest(college.database, session.user.id, c.req.raw),
       );
     return c.json({ name: session.user.name });
   }

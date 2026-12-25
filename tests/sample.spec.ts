@@ -1,4 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
+// Requests handled around a service worker can skip page.route.
+test.use({ serviceWorkers: "block" });
+// demo.spec edits as the same student, so never claim that draft here.
+test.beforeEach(({ page }) =>
+  page.route("**/api/draft?*", (route) => route.abort()),
+);
 
 const rows = ["  *", " * *", "* * *", " * *", "  *"];
 const pattern = rows.join("\n") + "\n";
