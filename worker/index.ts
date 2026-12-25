@@ -2,6 +2,7 @@ import { labRequest } from "./lab";
 import { draftRequest } from "./drafts";
 import { gradePending } from "./grading";
 import { runSql } from "./reset";
+import { hashDemoPassword, verifyDemoPassword } from "./demo-password";
 import resetSql from "../db/demo-reset.sql";
 import demoSql from "../db/demo.sql";
 import { Hono } from "hono";
@@ -18,6 +19,7 @@ type Bindings = {
   // Set only by wrangler.demo.jsonc.
   SIGN_IN_LIMIT?: RateLimit;
   DEMO_RESET?: string;
+  DEMO_PASSWORDS?: string;
 };
 
 // 05:30 in India. Must match a cron in wrangler.demo.jsonc.
@@ -84,7 +86,14 @@ app.all("*", async (c) => {
     baseURL: url.origin,
     secret: c.env.BETTER_AUTH_SECRET,
     database: college.database,
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      // Without this, Better Auth uses its slow default.
+      ...(c.env.DEMO_PASSWORDS === "fast" && {
+        password: { hash: hashDemoPassword, verify: verifyDemoPassword },
+      }),
+    },
     // SIGN_IN_LIMIT above replaces the in-memory limiter.
     rateLimit: { enabled: false },
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },

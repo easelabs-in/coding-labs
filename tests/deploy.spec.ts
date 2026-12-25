@@ -1,10 +1,10 @@
 // Runs the real Worker with the demo settings from wrangler.demo.jsonc.
 import { test, expect } from "@playwright/test";
-import { hashPassword } from "better-auth/crypto";
 import { readFileSync } from "node:fs";
 import { createTestHarness, getPlatformProxy } from "wrangler";
 import { accountSql, registrySql } from "../scripts/demo-sql.mjs";
 import { runSql } from "../worker/reset";
+import { hashDemoPassword } from "../worker/demo-password";
 
 const origin = "https://dojo.easelabs.in";
 const password = "only-used-by-this-test";
@@ -33,7 +33,7 @@ test.beforeAll(async () => {
   await worker().applyD1Migrations("ACME");
   const env = await worker().getEnv();
   db = env.ACME;
-  const hash = await hashPassword(password);
+  const hash = await hashDemoPassword(password);
   await runSql(env.REGISTRY, registrySql);
   await runSql(db, accountSql({ student: hash, faculty: hash }), demo);
 });
